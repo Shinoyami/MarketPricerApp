@@ -35,6 +35,10 @@ static fs::path g_home;
 static HWND g_window = nullptr, g_gameWindow = nullptr;
 static std::wstring g_testGame;       // --test: another process stands in for the game
 static bool g_menu = true, g_quit = false, g_drag = false;
+static bool g_shown = false, g_raise = false;   // g_raise: to the front, asked for by the player
+static bool g_trial = false;                    // --window: the test says which window is in front
+static HWND Front() { return g_trial ? static_cast<HWND>(GetPropW(g_window, L"front")) : GetForegroundWindow(); }
+static ULONGLONG g_left = 0;                    // when another program was brought to the front
 static Game::Frame g_frame;
 static int g_testTab = -1;
 static std::string g_drawing;          // the plugin that draws now
@@ -387,7 +391,23 @@ struct Plugin {
 static Plugin g_plugins[2] = { { "MarketPricer", "Market Pricer" }, { "FarmCounter", "Farm Counter" } };
 static std::unique_ptr<Online::Updater> g_updater;
 static bool g_restart = false;   // into the new version
-static void SaveChoices() { nlohmann::json j; for (const Plugin& p : g_plugins) j[p.name] = p.on; if (g_updater) j["update"] = g_updater->automatic.load(); std::ofstream(g_home / "config" / "client.json", std::ios::binary) << j.dump(2); }
+static bool g_updateNow = false; // as soon as it is there
+static ULONGLONG g_noticeUntil = 0;
+
+// The key that opens and closes the window. It is taken only while the game or this window is in front: other programs keep it.
+static UINT g_key = VK_INSERT, g_mods = 0;
+static bool g_pick = false, g_pickBad = false, g_keyTaken = false;   // waiting for a new key; that one would be missing in the chat; another program has it
+static std::string KeyName() {
+    std::string s;
+    for (const auto& [mod, name] : { std::pair{ MOD_CONTROL, "Ctrl + " }, { MOD_ALT, "Alt + " }, { MOD_SHIFT, "Shift + " } }) if (g_mods & mod) s += name;
+    if (g_key == VK_INSERT) return s + "Insert";
+    const UINT scan = MapVirtualKeyW(g_key, MAPVK_VK_TO_VSC_EX);
+    const bool wide = (scan & 0xFF00) != 0 || (g_key >= VK_PRIOR && g_key <= VK_DOWN) || g_key == VK_DELETE;
+    wchar_t name[64]{};
+    if (!GetKeyNameTextW(static_cast<LONG>((scan & 0xFF) << 16 | (wide ? 1u << 24 : 0u)), name, 64)) return s + "key " + std::to_string(g_key);
+    return s + Memory::Utf8(name);
+}
+static void SaveChoices() { nlohmann::json j; for (const Plugin& p : g_plugins) j[p.name] = p.on; if (g_updater) j["update"] = g_updater->automatic.load(); j["key"] = g_key; j["mods"] = g_mods; j["version"] = VERSION; std::ofstream(g_home / "config" / "client.json", std::ios::binary) << j.dump(2); }
 
 // ---- The window ----
 static ID3D11Device* g_device = nullptr;
@@ -417,9 +437,16 @@ static void SetClicks(bool on) {   // with the menu closed every click goes to t
 static void Tray(DWORD what) {
     NOTIFYICONDATAW n{ sizeof(n) };
     n.hWnd = g_window; n.uID = 1; n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; n.uCallbackMessage = kTray; n.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
-    wcscpy_s(n.szTip, L"Market Pricer (Shift+F8)");
+    wcscpy_s(n.szTip, L"Market Pricer");
     Shell_NotifyIconW(what, &n);
 }
+static void Notify(const std::string& title, const std::string& text) {   // Windows' own notification
+    NOTIFYICONDATAW n{ sizeof(n) };
+    n.hWnd = g_window; n.uID = 1; n.uFlags = NIF_INFO; n.dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON; n.hBalloonIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
+    wcsncpy_s(n.szInfoTitle, fs::path(title).c_str(), _TRUNCATE); wcsncpy_s(n.szInfo, fs::path(text).c_str(), _TRUNCATE);
+    Shell_NotifyIconW(NIM_MODIFY, &n);
+}
+static void UpdateNow() { g_updateNow = true; if (!g_updater->Get().ready) g_updater->Download(); }
 static void OnClipboard() {
     if (!g_gameWindow || GetForegroundWindow() != g_gameWindow || !OpenClipboard(g_window)) return;
     std::string text;
@@ -429,19 +456,30 @@ static void OnClipboard() {
     g_game.Copied(text, static_cast<float>(at.x), static_cast<float>(at.y));
 }
 static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM a, LPARAM b) {
+    if (g_pick && (m == WM_KEYDOWN || m == WM_SYSKEYDOWN)) {
+        const UINT key = static_cast<UINT>(a);
+        if (key == VK_SHIFT || key == VK_CONTROL || key == VK_MENU || key == VK_LWIN || key == VK_RWIN) return 0;
+        if (key == VK_ESCAPE) { g_pick = false; return 0; }
+        const UINT mods = (GetKeyState(VK_CONTROL) < 0 ? MOD_CONTROL : 0) | (GetKeyState(VK_MENU) < 0 ? MOD_ALT : 0) | (GetKeyState(VK_SHIFT) < 0 ? MOD_SHIFT : 0);
+        g_pickBad = MapVirtualKeyW(key, MAPVK_VK_TO_CHAR) && !(mods & (MOD_CONTROL | MOD_ALT));   // a letter would be missing in the chat
+        if (!g_pickBad) { g_key = key; g_mods = mods; g_pick = false; SaveChoices(); }
+        return 0;
+    }
     if (g_menu && ImGui::GetCurrentContext() && ImGui_ImplWin32_WndProcHandler(w, m, a, b)) return 1;
     switch (m) {
     case WM_HOTKEY: g_menu = !g_menu; return 0;
     case WM_CLIPBOARDUPDATE: OnClipboard(); return 0;
     case kTray:
-        if (LOWORD(b) == WM_LBUTTONUP) g_menu = !g_menu;
+        if (LOWORD(b) == NIN_BALLOONUSERCLICK) { if (!g_updater->Get().found.empty()) UpdateNow(); else g_menu = g_raise = true; }
+        // The click itself brings the taskbar to the front, which has just hidden the window.
+        if (LOWORD(b) == WM_LBUTTONUP) { if (g_menu && (g_shown || GetTickCount64() - g_left < 700)) g_menu = false; else g_menu = g_raise = true; }
         if (LOWORD(b) == WM_RBUTTONUP) {
             const HMENU menu = CreatePopupMenu(); POINT p; GetCursorPos(&p);
             AppendMenuW(menu, 0, 1, L"Settings"); AppendMenuW(menu, 0, 2, L"Exit");
             SetForegroundWindow(w);
             const int picked = TrackPopupMenu(menu, TPM_RETURNCMD, p.x, p.y, 0, w, nullptr);
             DestroyMenu(menu);
-            if (picked == 1) g_menu = true;
+            if (picked == 1) g_menu = g_raise = true;
             if (picked == 2) g_quit = true;
         }
         return 0;
@@ -540,8 +578,8 @@ static void DrawHome() {
     else if (up.ready) ImGui::TextColored(Look::kGold, "Version %s is ready", up.found.c_str());
     else if (!up.found.empty()) ImGui::TextColored(Look::kGold, up.busy ? "Downloading version %s ..." : "Version %s is available", up.found.c_str());
     else ImGui::TextColored(up.checked && !up.busy ? Look::kGood : Look::kDim, up.busy || !up.checked ? "Checking ..." : "Up to date");
-    if (up.ready) { if (Look::GoldButton("Restart and update")) g_restart = true; }
-    else if (!up.found.empty() && !up.busy) { if (Look::GoldButton("Update")) g_updater->Download(); }
+    if (up.ready) { if (Look::GoldButton("Restart and update")) UpdateNow(); }
+    else if (!up.found.empty() && !up.busy) { if (Look::GoldButton("Update")) UpdateNow(); }
     else ImGui::TextDisabled("This is version %s", kVersion);
     bool automatic = g_updater->automatic;
     if (Look::Switch("automatic", &automatic)) { g_updater->automatic = automatic; SaveChoices(); if (automatic) g_updater->Check(); }
@@ -550,7 +588,11 @@ static void DrawHome() {
     Look::EndCard();
     ImGui::SameLine(0, 12);
     Look::Card("keys", Look::kKeys, "Shortcut", half);
-    ImGui::TextUnformatted("Shift + F8"); ImGui::TextDisabled("opens and closes this window."); ImGui::TextDisabled("So does the icon next to the clock.");
+    if (g_pick) ImGui::TextColored(g_pickBad ? Look::kBad : Look::kGold, "%s", g_pickBad ? "Add Ctrl or Alt to a key that types" : "Press the new key (Esc: keep the old)");
+    else if (g_keyTaken) ImGui::TextColored(Look::kBad, "%s is taken by another program", KeyName().c_str());
+    else ImGui::TextColored(Look::kGold, "%s", KeyName().c_str());
+    if (!g_pick) { ImGui::SameLine(); ImGui::SetCursorPosX(half - 86); if (ImGui::Button("Change", { 70, 0 })) { g_pick = true; g_pickBad = false; } }
+    ImGui::TextDisabled("Opens this window and sends it to the tray,"); ImGui::TextDisabled("in the game and in here.");
     Look::EndCard();
 }
 static void DrawMenu(bool overGame) {
@@ -579,6 +621,13 @@ static void DrawMenu(bool overGame) {
         if (g_plugins[1].here) if (Look::Nav(Look::kFarm, "Farm Counter", page == 2, !g_plugins[1].on)) page = 2;
         ImGui::PopStyleVar();
         const bool bad = !g_game.Problem().empty();
+        if (const auto up = g_updater->Get(); !up.found.empty()) {   // on every page
+            ImGui::SetCursorPos({ 4, z.y - 28 - 106 }); ImGui::BeginDisabled(up.busy || g_updateNow);
+            const std::string text = up.busy || g_updateNow ? "Updating ..." : "Update to " + up.found;
+            ImGui::PushStyleColor(ImGuiCol_Button, Look::Fade(Look::kGold, .85f)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, Look::kGold); ImGui::PushStyleColor(ImGuiCol_Text, Look::kSide);
+            if (ImGui::Button(text.c_str(), { side - 32, 34 })) UpdateNow();
+            ImGui::PopStyleColor(3); ImGui::EndDisabled();
+        }
         ImGui::SetCursorPos({ 4, z.y - 28 - 62 });
         if (ImGui::InvisibleButton("exit", { side - 32, 28 })) g_quit = true;
         { const ImVec2 at = ImGui::GetItemRectMin(); const ImU32 col = ImGui::GetColorU32(ImGui::IsItemHovered() ? Look::kBad : Look::kDim); ImDrawList* e = ImGui::GetWindowDrawList(); e->AddText({ at.x + 11, at.y + 5 }, col, Look::kExit); e->AddText({ at.x + 41, at.y + 5 }, col, "Exit"); }
@@ -591,7 +640,7 @@ static void DrawMenu(bool overGame) {
         ImGui::SetCursorPos({ side + 22, 18 }); Look::Big(page == 0 ? "Overview" : page == 1 ? "Prices" : "Farm Counter", 24);
         if (part && part->it) { ImGui::SameLine(0, 16); ImGui::SetCursorPosY(23); bool on = part->on; if (Look::Switch("on", &on)) { part->Switch(on); SaveChoices(); } ImGui::SetItemTooltip(on ? "Turn off" : "Turn on"); }
         ImGui::SetCursorPos({ z.x - 46, 16 });
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{}); if (ImGui::Button(Look::kClose, { 32, 32 })) g_menu = false; ImGui::PopStyleColor(); ImGui::SetItemTooltip("Close (Shift+F8). It keeps running next to the clock.");
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{}); if (ImGui::Button(Look::kClose, { 32, 32 })) g_menu = false; ImGui::PopStyleColor(); ImGui::SetItemTooltip("Close (%s). It keeps running next to the clock.", KeyName().c_str());
         ImGui::SetCursorPos({ side + 22, 64 });
         if (ImGui::BeginChild("page", { z.x - side - 36, z.y - 64 - 14 })) {
             if (!part) DrawHome();
@@ -602,6 +651,17 @@ static void DrawMenu(bool overGame) {
         ImGui::EndChild();
         // Without the game the page fills the program's own window: its top moves that.
         if (!overGame && g_testGame.empty() && ImGui::IsMouseClicked(0) && ImGui::GetMousePos().y < 60 && !ImGui::IsAnyItemHovered()) g_drag = true;
+    }
+    ImGui::End();
+}
+// Over the game, for a while: Windows holds its own notifications back while a game is in front.
+static void DrawNotice() {
+    const auto up = g_updater->Get();
+    if (up.found.empty()) return;
+    ImGui::SetNextWindowPos({ ImGui::GetIO().DisplaySize.x / 2, 24 }, ImGuiCond_Always, { .5f, 0 });
+    if (ImGui::Begin("###notice", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing)) {
+        ImGui::TextColored(Look::kGold, "%s", Look::kGet); ImGui::SameLine(); Look::Big(("Market Pricer " + up.found + " is available").c_str(), 17);
+        ImGui::TextDisabled("Press %s to open it and update", KeyName().c_str());
     }
     ImGui::End();
 }
@@ -661,12 +721,14 @@ static ImTextureID Picture(HICON icon, int n) {
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     int argc = 0; wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::wstring picture; ULONGLONG length = 0;
+    const bool trial = argc == 3 && !wcscmp(argv[1], L"--window");   // <process>: a real window, over a stand-in for the game
+    if (trial) { g_testGame = argv[2]; g_trial = true; }
     if (argc == 5 && !wcscmp(argv[1], L"--test")) { g_testGame = argv[2]; picture = argv[3]; length = wcstoull(argv[4], nullptr, 10) * 1000; }   // <process> <picture> <seconds>: nothing shows on the screen
-    const bool test = !g_testGame.empty();
+    const bool test = !g_testGame.empty() && !trial;
     HANDLE only = nullptr;
-    if (!test && (only = CreateMutexW(nullptr, TRUE, L"Local\\MarketPricerClient"), GetLastError() == ERROR_ALREADY_EXISTS)) { MessageBoxW(nullptr, L"Market Pricer is already running. Its icon is next to the clock; Shift+F8 opens it.", L"Market Pricer", MB_OK); return 0; }
+    if (!test && !trial && (only = CreateMutexW(nullptr, TRUE, L"Local\\MarketPricerClient"), GetLastError() == ERROR_ALREADY_EXISTS)) { MessageBoxW(nullptr, L"Market Pricer is already running. Its icon is next to the clock.", L"Market Pricer", MB_OK); return 0; }
     wchar_t own[1024]{}; GetModuleFileNameW(nullptr, own, 1024); const fs::path self(own), beside = self.parent_path();
-    if (test) g_home = beside / "home";
+    if (test || trial) g_home = beside / "home";
     else { wchar_t* local = nullptr; if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local))) g_home = fs::path(local) / "Market Pricer"; CoTaskMemFree(local); if (g_home.empty()) g_home = beside / "Market Pricer data"; }
     std::error_code ec;
     if (!fs::exists(g_home / "config", ec) && fs::exists(beside / "Plugins" / "MarketPricer", ec)) {   // started where 0.1.0 was: its settings and history come along
@@ -692,7 +754,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (!MakeDevice()) { MessageBoxW(nullptr, L"Direct3D 11 could not be started.", L"Market Pricer", MB_ICONERROR); return 1; }
     if (!test) {
         Tray(NIM_ADD);
-        if (!RegisterHotKey(g_window, kHotkey, MOD_SHIFT | MOD_NOREPEAT, VK_F8)) Log("warn", "Shift+F8 is taken by another program: use the icon next to the clock");
         AddClipboardFormatListener(g_window);
     }
     IMGUI_CHECKVERSION(); ImGui::CreateContext(); Look::Apply();
@@ -734,17 +795,31 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             if (p.here && !p.Load(folder, g_device)) Log("error", p.problem);
         }
         g_updater = std::make_unique<Online::Updater>(g_home / "update", j.is_object() ? j.value("update", true) : true);
+        if (j.is_object()) {
+            if (const UINT key = j.value("key", 0u); key > 0 && key < 255) { g_key = key; g_mods = j.value("mods", 0u) & (MOD_ALT | MOD_CONTROL | MOD_SHIFT); }
+            if (const std::string before = j.value("version", std::string()); !test && !before.empty() && Online::Number(before) < Online::Number(VERSION)) Notify("Market Pricer was updated", std::string("This is version ") + VERSION + " now.");
+        }
+        SaveChoices();
     }
     const HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::thread worker([&] { while (WaitForSingleObject(stop, 120) == WAIT_TIMEOUT) try { g_game.Scan(); } catch (const std::exception& e) { Log("error", e.what()); } });
 
-    const ULONGLONG start = GetTickCount64(); ULONGLONG saved = start; int frames = 0; bool shown = false, menuWas = false; RECT placed{};
+    const ULONGLONG start = GetTickCount64(); ULONGLONG saved = start; int frames = 0; bool menuWas = false; RECT placed{};
     for (; !g_quit;) {
         for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) { TranslateMessage(&m); DispatchMessageW(&m); if (m.message == WM_QUIT) g_quit = true; }
         if (test) g_menu = GetTickCount64() - start > length / 2;
         FindGame();
         // A new version goes in place while no game runs, or when asked to.
         if (static ULONGLONG look = 0; GetTickCount64() > look) { look = GetTickCount64() + 1000; if (g_updater->automatic && !g_gameWindow && g_updater->Get().ready && !g_updater->Tried()) g_restart = true; }
+        if (g_updateNow) {
+            const auto up = g_updater->Get();
+            if (up.ready) { g_restart = true; g_updateNow = false; } else if (!up.busy && !up.problem.empty()) g_updateNow = false;
+        }
+        // Told once of each version: by Windows, and over the game. Without a game an automatic update needs no word before.
+        if (static std::string told; !g_restart) if (const auto up = g_updater->Get(); !up.found.empty() && !up.busy && told != up.found) {
+            told = up.found; g_noticeUntil = GetTickCount64() + 20000;
+            if (!test) Notify("Market Pricer " + up.found + " is available", "Click here to restart and update.");
+        }
         if (g_restart) {
             g_updater->Try();
             if (Online::Replace(self, g_updater->File())) { Log("info", "updating to " + g_updater->Get().found); break; }
@@ -758,17 +833,31 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         if (!EqualRect(&r, &placed)) { SetWindowPos(g_window, game ? HWND_TOPMOST : HWND_NOTOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE); placed = r; Target(static_cast<UINT>(r.right - r.left), static_cast<UINT>(r.bottom - r.top)); }
         // Without the game an ordinary window with its place in the taskbar, over the game a layer on top of it.
         if (static int over = -1; !test && over != static_cast<int>(game)) {
-            over = game; ShowWindow(g_window, SW_HIDE); shown = false; menuWas = false;
+            over = game; ShowWindow(g_window, SW_HIDE); g_shown = false; menuWas = false;
             const LONG_PTR style = GetWindowLongPtrW(g_window, GWL_EXSTYLE);
             SetWindowLongPtrW(g_window, GWL_EXSTYLE, game ? (style | WS_EX_TOOLWINDOW) & ~static_cast<LONG_PTR>(WS_EX_APPWINDOW) : (style | WS_EX_APPWINDOW) & ~static_cast<LONG_PTR>(WS_EX_TOOLWINDOW));
             SetWindowPos(g_window, game ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
-        const HWND front = GetForegroundWindow();
-        const bool want = g_menu || (game && front == g_gameWindow);
-        if (!test && want != shown) { ShowWindow(g_window, want ? SW_SHOWNOACTIVATE : SW_HIDE); shown = want; }
+        HWND front = Front();
+        if (g_raise && !test) {
+            if (game && front != g_gameWindow) SetForegroundWindow(g_gameWindow);
+            ShowWindow(g_window, SW_SHOWNOACTIVATE); SetForegroundWindow(g_window); g_shown = true; front = Front();
+        }
+        g_raise = false;
+        // Over the game only while the game or this program is in front: another one must not be covered.
+        DWORD owner = 0; if (front) GetWindowThreadProcessId(front, &owner);
+        const bool ours = owner == GetCurrentProcessId(), want = !game ? g_menu : !front ? g_shown : front == g_gameWindow || ours;
+        if (!test && want != g_shown) { ShowWindow(g_window, want ? SW_SHOWNOACTIVATE : SW_HIDE); g_shown = want; if (!want) g_left = GetTickCount64(); }
+        if (!g_menu || (!ours && front)) g_pick = false;
+        if (static ULONGLONG again = 0; !test) {
+            static UINT key = 0, mods = 0;   // what is taken now
+            const bool take = !g_pick && (ours || (game && front == g_gameWindow));
+            if (key && (!take || key != g_key || mods != g_mods)) { UnregisterHotKey(g_window, kHotkey); key = 0; again = 0; }
+            if (take && !key && GetTickCount64() >= again) { if (RegisterHotKey(g_window, kHotkey, g_mods | MOD_NOREPEAT, g_key)) { key = g_key; mods = g_mods; } else again = GetTickCount64() + 2000; g_keyTaken = !key; }
+        }
         SetClicks(g_menu);
         if (menuWas && !g_menu) { if (!test && g_gameWindow && front == g_window) SetForegroundWindow(g_gameWindow); for (const Plugin& p : g_plugins) p.Save(); g_prices->SetLeague(LeagueSetting()); }
-        if (!menuWas && g_menu && !test) SetForegroundWindow(g_window);
+        if (!menuWas && g_menu && !test && want) SetForegroundWindow(g_window);
         menuWas = g_menu;
         g_frame = g_game.Update(static_cast<float>(g_w), static_cast<float>(g_h));
         g_places.known.clear();
@@ -780,7 +869,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         ImGui::NewFrame();
         io.MouseDrawCursor = false;
         for (const Plugin& p : g_plugins) p.Draw();   // also without the game: the plugins look for themselves
-        if (g_menu) DrawMenu(game);
+        if (g_menu) DrawMenu(game); else if (GetTickCount64() < g_noticeUntil) DrawNotice();
         ImGui::Render();
         const float clear[4]{}; g_context->OMSetRenderTargets(1, &g_target, nullptr); g_context->ClearRenderTargetView(g_target, clear);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());

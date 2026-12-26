@@ -3,6 +3,6 @@
 #define VERSION "0.0.1"
 #define VERSION_N 0,0,1,0
 #else
-#define VERSION "0.3.1"
-#define VERSION_N 0,3,1,0
+#define VERSION "0.3.2"
+#define VERSION_N 0,3,2,0
 #endif

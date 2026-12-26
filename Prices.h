@@ -13,6 +13,7 @@ struct Price { double chaos = 0; std::string name, category; };
 class Prices {
 public:
     explicit Prices(std::filesystem::path file) : m_file(std::move(file)), m_stop(CreateEventW(nullptr, TRUE, FALSE, nullptr)), m_wake(CreateEventW(nullptr, FALSE, FALSE, nullptr)) {
+        ForgetOldIcons();
         m_thread = std::thread([this] { Run(); });
     }
     ~Prices() { SetEvent(m_stop); m_thread.join(); CloseHandle(m_stop); CloseHandle(m_wake); }
@@ -84,15 +85,31 @@ private:
         }
     }
     // The three currencies' pictures, once, from the game's own server. The plugin draws them next to prices.
+    // The addresses are the trade site's own for Path of Exile 2; without the long part the server gives the first game's art.
+    static constexpr const char* kArt = "poe2 1";   // another word here: the pictures are fetched anew
+    static constexpr std::pair<const char*, const char*> kIcons[] = {
+        { "Divine Orb.png", "WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png" },
+        { "Exalted Orb.png", "WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png" },
+        { "Chaos Orb.png", "WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lSZXJvbGxSYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/c0ca392a78/CurrencyRerollRare.png" } };
+    std::filesystem::path IconFolder() const { return m_file.parent_path().parent_path() / "Plugins" / "MarketPricer" / "currency"; }
+    void ForgetOldIcons() {   // before the plugin loads them
+        const auto folder = IconFolder(), mark = folder / "art.txt";
+        std::string have;
+        if (std::ifstream f(mark, std::ios::binary); f) std::getline(f, have);
+        if (have == kArt) return;
+        std::error_code ec;
+        for (const auto& [name, art] : kIcons) std::filesystem::remove(folder / name, ec);
+        std::filesystem::create_directories(folder, ec);
+        std::ofstream(mark, std::ios::binary) << kArt;
+    }
     void Icons() {
-        static constexpr std::pair<const char*, const char*> all[] = { { "Divine Orb.png", "CurrencyModValues" }, { "Exalted Orb.png", "CurrencyAddModToRare" }, { "Chaos Orb.png", "CurrencyRerollRare" } };
-        const auto folder = m_file.parent_path().parent_path() / "Plugins" / "MarketPricer" / "currency";
+        const auto folder = IconFolder();
         std::error_code ec;
         std::unique_ptr<Market::Http> http;
-        for (const auto& [name, art] : all) {
+        for (const auto& [name, art] : kIcons) {
             if (std::filesystem::exists(folder / name, ec)) continue;
             if (!http) http = std::make_unique<Market::Http>(L"web.poecdn.com", m_stop);
-            const Market::Answer a = http->Ask(std::string("/image/Art/2DItems/Currency/") + art + ".png?scale=1");
+            const Market::Answer a = http->Ask(std::string("/gen/image/") + art);
             if (a.status != 200 || !a.body.starts_with("\x89PNG")) return;   // letters until then
             std::filesystem::create_directories(folder, ec);
             const auto fresh = folder / (std::string(name) + ".new");
