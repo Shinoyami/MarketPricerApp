@@ -300,7 +300,8 @@ static HostAbi MakeHost(ID3D11Device* device) {
                 if (!r.type->lines.empty()) {
                     const ModLine& l = r.type->lines[0];
                     const auto value = [&](int i) { return i >= 0 && static_cast<size_t>(i) < r.values.size() ? static_cast<float>(r.values[i]) : 0.0f; };
-                    m.value0 = value(l.first); m.value1 = value(l.second);
+                    const bool plain = r.type->lines.size() > 1 && l.first != 0;   // of several lines the plugin wants the first two values as they are
+                    m.value0 = value(plain ? 0 : l.first); m.value1 = value(plain || (l.second < 0 && l.first == 0) ? 1 : l.second);
                     g_game.texts.Seen(l, m.value0, m.value1);
                 }
             } else m.value0 = r.values.empty() ? 0.0f : static_cast<float>(r.values[0]);
@@ -910,6 +911,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             told = up.found; g_noticeUntil = GetTickCount64() + 20000;
             if (!test) Notify("Market Pricer " + up.found + " is available", "Click here to restart and update.");
         }
+        if (static std::string said; g_updater->Get().problem != said) { said = g_updater->Get().problem; if (!said.empty()) Log("error", "update: " + said); }
         if (g_restart) {
             g_updater->Try();
             if (Online::Replace(self, g_updater->File())) { Log("info", "updating to " + g_updater->Get().found); break; }

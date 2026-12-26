@@ -45,16 +45,17 @@ private:
     template <class F> void Set(F f) { const std::lock_guard l(m_lock); f(m_now); }
     void Run() {
         const HANDLE both[] = { m_stop, m_wake };
+        std::string problem;
         do {
             Set([](Status& s) { s.busy = true; });
-            const std::string problem = Look();
+            problem = Look();
             Set([&](Status& s) { s.busy = false; s.checked = true; s.problem = problem; });
-        } while (WaitForMultipleObjects(2, both, FALSE, 2 * 60 * 60 * 1000) != WAIT_OBJECT_0);
+        } while (WaitForMultipleObjects(2, both, FALSE, (problem.empty() ? 120 : 5) * 60 * 1000) != WAIT_OBJECT_0);
     }
     std::string Look() {
         Market::Http api(L"api.github.com", m_stop);
         const auto a = api.Ask(std::string("/repos/") + kRepo + "/releases/latest");
-        if (!a.ok || a.status != 200) return "GitHub could not be reached";
+        if (!a.ok || a.status != 200) return a.ok ? "GitHub answered with " + std::to_string(a.status) : std::string("GitHub could not be reached");
         const auto j = nlohmann::json::parse(a.body, nullptr, false);
         if (!j.is_object() || !j.contains("tag_name") || !j["tag_name"].is_string() || !j.contains("assets")) return "GitHub's answer was not understood";
         const std::string tag = j["tag_name"];
@@ -66,8 +67,8 @@ private:
         Set([&](Status& s) { if (s.found != tag) s.ready = false; s.found = tag; });
         if (Get().ready || !(automatic || m_want)) return {};
         if (Sha256(ReadAll(File())) != hash) {
-            Market::Http site(L"github.com", m_stop);
-            const auto b = site.Ask(std::string("/") + kRepo + "/releases/download/" + tag + "/MarketPricer.exe");
+            Market::Answer b;
+            for (int turn = 0; turn < 3 && !(b.ok && b.status == 200) && WaitForSingleObject(m_stop, turn * 1000) == WAIT_TIMEOUT; ++turn) b = Market::Http(L"github.com", m_stop).Ask(std::string("/") + kRepo + "/releases/download/" + tag + "/MarketPricer.exe");
             if (!b.ok || b.status != 200 || Sha256(b.body) != hash) return "The new version could not be downloaded";
             if (!WriteAll(File(), b.body)) return "The new version could not be saved";
         }

@@ -6,6 +6,7 @@
 #include <cstring>
 #include <deque>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 using P = uintptr_t;
@@ -81,6 +82,9 @@ int main(int argc, char** argv) {
     const Thing ring{ L"Metadata/Items/Rings/FourRing4", L"Sapphire Ring", 2, true, 1, 81, { { L"IncreasedLife8", { 95 } }, { L"FireResist6", { 33 } }, { L"ItemFoundRarityIncrease3", { 17 } } } };
     const Thing magic{ L"Metadata/Items/Rings/FourRing3", L"Ruby Ring", 1, false, 1, 78, { { L"FireResist6", { 33 } } } };
     const Thing head{ L"Metadata/Items/Belts/FourBelt9", L"Heavy Belt", 3, true, 1, 80, {}, L"Headhunter" };
+    const Thing sovereign{ L"Metadata/Items/Jewels/JewelDiamond", L"Diamond", 3, true, 1, 82, { { L"UniqueConquerorJewelLesserAffinity1", { 14 } }, { L"UniqueConquerorJewelModerateAffinity1", { 26 } }, { L"UniqueConquerorJewelGreaterAffinity1", { 9 } } }, L"Pale Sovereign's Demand" };
+    const Thing timeless{ L"Metadata/Items/Jewels/JewelDiamond", L"Diamond", 3, true, 1, 82, { { L"UniqueJewelAlternateTreeInRadiusKalguur", { 6, 6417, 2 } } }, L"Heroic Tragedy" };
+    const Thing hybrid{ L"Metadata/Items/Armours/Gloves/FourGlovesStr1", L"Stocky Mitts", 3, true, 1, 82, { { L"UniqueNonChannellingSpellLifeCostCritAndDamagePerLife1", { 5, 6, 7 } }, { L"IncreasedLife8", { 95 } } }, L"Lochtonial Caress" };
     const Thing unknown{ L"Metadata/Items/Amulets/FourAmulet8", L"Stellar Amulet", 3, false, 1, 80, {}, nullptr, L"Art/2DItems/Amulets/Uniques/Astramentis.dds" };
     const Thing body{ L"Metadata/Items/Armours/BodyArmours/FourBodyStr2", L"Fur Plate", 2, true, 1, 82, { { L"LocalIncreasedPhysicalDamageReductionRatingPercent5", { 70 } }, { L"IncreasedLife8", { 101 } } }, nullptr, nullptr, true };
     const Thing gem{ L"Metadata/Items/Gems/SkillGemUncut", L"Uncut Skill Gem (Level 19)" };
@@ -96,7 +100,7 @@ int main(int argc, char** argv) {
     Ui(bag, 0, 0, 50, 50, false);
     // A stash list that scrolls: 2000 high in a window of 1000, the bar's handle half way down.
     const P frame = Ui(left, 27, 200, 936, 1000); Ui(frame, 0, 0, 10, 10); const P content = Ui(frame, 0, 0, 900, 2000), bar = Ui(frame, 905, 0, 20, 1000); Ui(bar, 2, 250, 16, 500);
-    Tile(content, 0, 0, 1, 1, chaos); Tile(content, 0, 8, 1, 1, chaos); Tile(content, 2, 9, 1, 1, unknown); Tile(content, 4, 9, 1, 1, plain); { const P e = Ui(content, 5 * 78.f, 9 * 78.f, 78, 78); Put(e + 0x4E0, Make(ring)); if (controller) Put(g_manager + 0x850, e); } Tile(content, 1, 24, 1, 1, divine);   // the last out of view
+    Tile(content, 0, 0, 1, 1, chaos); Tile(content, 0, 8, 1, 1, chaos); Tile(content, 2, 9, 1, 1, unknown); Tile(content, 4, 9, 1, 1, plain); { const P e = Ui(content, 5 * 78.f, 9 * 78.f, 78, 78); const std::string_view mode = argc > 1 ? argv[1] : ""; Put(e + 0x4E0, Make(mode == "sovereign" ? sovereign : mode == "timeless" ? timeless : mode == "hybrid" ? hybrid : ring)); if (controller) Put(g_manager + 0x850, e); } Tile(content, 1, 24, 1, 1, divine);   // the last out of view
     // "device": the map device stands where the stash does; "device2": in an inventory of the character; "gems": the skill gems.
     const Thing map{ L"Metadata/Items/Maps/MapKeyTier15", L"Waystone (Tier 15)", 2, true, 1, 80 }, tablet{ L"Metadata/Items/TowerAugment/BreachAugment", L"Breach Tablet", 1, true, 1, 80 };
     const bool device2 = argc > 1 && !std::strcmp(argv[1], "device2"), device = device2 || (argc > 1 && !std::strcmp(argv[1], "device")), gems = argc > 1 && !std::strcmp(argv[1], "gems");
