@@ -17,8 +17,7 @@ def say(dll, change):   # the texts that speak of Fixer; the packed copy only
 say('Plugins/MarketPricer/MarketPricer.dll', {
     'Price source and league are chosen in Settings -> Prices (host); this plugin follows that choice.': 'Prices come from poe.ninja. The league is the one chosen in the Market tab.',
     'while the Fixer menu is open (so it can still be dragged or collapsed) or while the window is out of the game (its gear menu).': 'while this window is open, so it can still be dragged or collapsed.',
-    'Price Service (host):': 'Price list:',
-    'after an update of the plugin.': 'after an update.'})
+    'Price Service (host):': 'Price list:'})
 if len(sys.argv) > 3:   # it has no licence: never in a copy that others get
     files['Plugins/FarmCounter/FarmCounter.dll'] = rd(sys.argv[3], 'FarmCounter.dll')
     say('Plugins/FarmCounter/FarmCounter.dll', {

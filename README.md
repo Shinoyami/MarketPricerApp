@@ -29,6 +29,10 @@ Items wait in one queue and are searched one by one, at least 2 seconds apart. H
 
 The key and the controller buttons are on the Prices page, in the Market tab. The game gets them too, so choose some it does not use. The controller needs to be one that Windows sees as an Xbox controller.
 
+## Scan the stash
+
+Items in the stash are not searched by themselves. Press **Scan prices** above the open stash or merchant tab, or **F6**: every item without a listed price is searched, but no waystones, and the prices are kept. Scanning again searches what is new and what is older than 6 hours.
+
 ## Updates
 
 The program looks for a new version here on GitHub, tells you, and puts it in place while the game is not running or when you press Update. The switch is on the Overview page. After a game patch prices can be wrong or missing until there is a new version.

@@ -6,6 +6,7 @@
 #include <cstring>
 #include <deque>
 #include <string>
+#include <thread>
 #include <vector>
 using P = uintptr_t;
 #pragma section(".codex", read, execute)
@@ -117,19 +118,25 @@ int main(int argc, char** argv) {
         const P big = Ui(root, 1300, 50, 500, 700); Put(big + 0x4E0, Make(head));
     }
 
-    // The Runeshape panel, scrolled by half a row, below the interface; "runes2": the interface has a parent of its own.
-    const bool runes2 = argc > 1 && !std::strcmp(argv[1], "runes2"), runes = runes2 || (argc > 1 && !std::strcmp(argv[1], "runes"));
+    // The Runeshape panel, scrolled by half a row, below the interface; "runes2": the interface has a parent of its own; "runes3": after 4 seconds the game shows another one built anew, and the first never again.
+    const bool runes2 = argc > 1 && !std::strcmp(argv[1], "runes2"), runes3 = argc > 1 && !std::strcmp(argv[1], "runes3"), runes = runes2 || runes3 || (argc > 1 && !std::strcmp(argv[1], "runes"));
     if (runes) {
         Put<uint32_t>(left + 0x168, 0); Put<uint32_t>(ritual + 0x168, 0);
         if (runes2) { const P top = Ui(0, 0, 0, 2844, 1600); PutVec(top + 0x10, std::vector<P>{ root }); Put(root + 0xB8, top); }
-        const P window = Ui(root, 700, 200, 900, 1100), caption = Ui(window, 200, 20, 500, 40); PutStr(caption + 0x358, L"Runeshape Combinations");
-        const P body = Ui(window, 20, 100, 860, 900), view = Ui(body, 0, 0, 860, 900); Put(view + 0x10C, -50.0f);
-        const P holder = Ui(view, 0, 0, 860, 4000), list = Ui(holder, 0, 0, 860, 4000);
-        const std::pair<const wchar_t*, int> rows[] = { { L"1x Exalted Orb", 2 }, { L"10x Chaos Orb", 7 }, { L"1x Divine Orb", 4 }, { L"3x Orb of Augmentation", 2 }, { L"Unique Belt", 5 } };
-        for (int i = 0; i < 40; ++i) {
-            const auto& [text, n] = rows[i % 5]; const P row = Ui(list, 0, i * 100.0f, 860, 90, i < 30), label = Ui(row, 480, 30, 300, 30); PutStr(label + 0x358, text);
-            for (int k = 0; k < n; ++k) Ui(row, 10 + k * 55.0f, 20, 50, 50);
+        P windows[2]{};
+        for (const bool again : { false, true }) {
+            if (again && !runes3) break;
+            const P window = Ui(root, 700, 200, 900, 1100, !again), caption = Ui(window, 200, 20, 500, 40); PutStr(caption + 0x358, L"Runeshape Combinations");
+            const P body = Ui(window, 20, 100, 860, 900), view = Ui(body, 0, 0, 860, 900); Put(view + 0x10C, -50.0f);
+            const P holder = Ui(view, 0, 0, 860, 4000), list = Ui(holder, 0, 0, 860, 4000);
+            const std::pair<const wchar_t*, int> rows[] = { { L"1x Exalted Orb", 2 }, { L"10x Chaos Orb", 7 }, { L"1x Divine Orb", 4 }, { L"3x Orb of Augmentation", 2 }, { L"Unique Belt", 5 } };
+            for (int i = 0; i < 40; ++i) {
+                const auto& [text, n] = rows[i % 5]; const P row = Ui(list, 0, i * 100.0f, 860, 90, i < 30), label = Ui(row, 480, 30, 300, 30); PutStr(label + 0x358, text);
+                for (int k = 0; k < n; ++k) Ui(row, 10 + k * 55.0f, 20, 50, 50);
+            }
+            windows[again] = window;
         }
+        if (runes3) std::thread([a = windows[0], b = windows[1]] { Sleep(4000); Put<uint32_t>(a + 0x168, 0); Sleep(500); Put<uint32_t>(b + 0x168, 1u << 11); }).detach();
     }
 
     const P area = New(), server = New(), player = New(), bagList = New(0x300), wornList = New(0x300), hand = New(0x300);
