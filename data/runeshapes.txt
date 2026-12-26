@@ -1,0 +1,490 @@
+# The runes, which parts of a rune word a station offers, and the recipes (tab separated), as the game has them.
+runes	Fire	Cold	Lightning	Tempest	Momentum	Bloodletting	Stone	Adaptive	Arcane	Toxic	Electrocuting	Protective	Cyclonic	Vision	Tidal	Rebirth	Prismatic	Gasp	Moon	Celestial	Opulent	Rage	Wisdom	Sky	Earth	Life	Bond	Ward	Soul	Death	Oath	Time	Power	Bait
+part	0	1	2	4
+part	0	1	6	70
+part	0	2	2	15
+part	0	2	5	70
+part	0	2	7	70
+part	0	4	8	70
+part	1	1	2	4
+part	1	1	6	70
+part	1	2	2	5
+part	1	2	5	65
+part	1	2	7	70
+part	1	8	8	70
+part	2	1	2	4
+part	2	1	6	70
+part	2	2	7	70
+part	2	8	8	70
+part	3	1	2	1
+part	3	2	2	4
+part	3	4	8	70
+part	4	1	2	1
+part	4	1	3	44
+part	4	1	6	70
+part	4	2	2	4
+part	4	3	7	70
+part	4	4	4	12
+part	5	2	5	65
+part	5	3	3	24
+part	5	4	5	70
+part	5	7	8	70
+part	6	1	2	5
+part	6	1	3	100
+part	6	2	2	5
+part	6	2	3	15
+part	6	3	3	30
+part	6	4	4	100
+part	6	4	5	45
+part	7	1	2	5
+part	7	1	3	12
+part	7	1	4	24
+part	7	1	5	70
+part	7	1	6	70
+part	7	1	8	70
+part	7	1	9	70
+part	7	2	2	18
+part	7	2	3	17
+part	7	4	7	70
+part	8	1	2	5
+part	8	1	4	15
+part	8	2	3	8
+part	8	2	5	70
+part	8	3	6	70
+part	8	4	5	55
+part	9	1	4	50
+part	9	1	6	70
+part	9	2	5	65
+part	9	2	7	70
+part	10	2	2	8
+part	10	3	3	15
+part	10	3	5	65
+part	11	1	2	15
+part	11	1	3	30
+part	11	2	2	15
+part	11	2	3	30
+part	11	2	4	12
+part	12	1	2	100
+part	12	1	3	13
+part	12	1	5	70
+part	12	1	6	70
+part	12	1	7	70
+part	12	1	9	70
+part	12	2	2	15
+part	12	2	3	30
+part	12	3	6	70
+part	12	4	4	45
+part	13	2	2	15
+part	13	2	3	30
+part	13	2	6	70
+part	13	2	7	78
+part	13	6	8	70
+part	14	1	2	15
+part	14	1	3	30
+part	14	2	5	65
+part	14	3	3	17
+part	14	3	4	24
+part	14	5	5	70
+part	15	1	2	12
+part	15	2	3	28
+part	15	2	4	38
+part	15	2	5	44
+part	15	2	6	70
+part	15	2	7	70
+part	15	2	8	70
+part	15	3	3	30
+part	15	8	8	70
+part	16	1	2	12
+part	16	1	3	25
+part	16	1	4	45
+part	16	1	5	65
+part	16	3	3	55
+part	16	3	6	70
+part	17	1	2	15
+part	17	1	4	50
+part	18	1	2	15
+part	18	1	3	30
+part	18	1	4	15
+part	18	2	2	5
+part	18	2	4	15
+part	18	4	6	70
+part	18	4	8	70
+part	18	7	8	70
+part	19	1	3	8
+part	19	1	5	65
+part	19	1	6	65
+part	19	1	9	70
+part	19	2	2	25
+part	21	1	2	15
+part	21	1	3	30
+part	21	2	4	12
+part	21	2	5	65
+part	22	1	7	78
+part	22	4	4	15
+part	23	1	4	15
+part	23	2	3	33
+part	23	2	5	65
+part	23	2	6	70
+part	23	3	5	70
+part	23	3	6	70
+part	24	1	3	44
+part	24	1	4	15
+part	25	6	8	70
+part	26	2	5	65
+part	26	2	8	70
+part	26	3	6	70
+part	26	5	5	44
+part	27	2	3	30
+part	27	2	4	30
+part	27	3	3	23
+part	27	3	5	70
+part	27	4	4	44
+part	27	4	6	70
+part	28	1	7	70
+part	28	3	4	24
+part	28	6	7	70
+part	29	3	5	70
+part	30	1	4	65
+part	30	1	6	70
+part	30	2	4	45
+part	31	1	6	70
+part	31	6	6	70
+part	32	1	9	70
+part	32	2	9	70
+part	32	3	4	35
+part	32	3	5	55
+part	32	3	6	65
+part	32	3	9	70
+part	32	3	10	78
+part	32	4	6	70
+part	32	4	9	70
+part	32	5	6	70
+part	32	6	6	70
+part	32	6	9	70
+part	32	7	9	70
+part	32	8	8	70
+part	32	9	9	70
+recipe	10SlotBait	1	100	1	33,33,33,33,33,33,33,33,33,33	Krillson's Bay Key
+recipe	2SlotOrbofAugmentation1	1	100	1	3,2	Orb of Augmentation
+recipe	2SlotOrbofTransmutation1	1	100	1	3,1	Orb of Transmutation
+recipe	2SlotUncutSkillGem1	1	100	1	4,0	Uncut Skill Gem
+recipe	2SlotUncutSupportGem1	1	100	1	4,6	Uncut Support Gem
+recipe	2SlotArtificersOrb1	1	100	1	8,3	Artificer's Orb
+recipe	2SlotExaltedOrb1	1	100	1	7,11	Exalted Orb
+recipe	2SlotArmourersScrap2	1	100	2	1,6	Armourer's Scrap
+recipe	2SlotArcanistsEtcher2	1	100	2	2,8	Arcanist's Etcher
+recipe	2SlotRegalOrb1	1	100	1	7,18	Regal Orb
+recipe	2SlotBlacksmithsWhetstone2	1	100	2	0,6	Blacksmith's Whetstone
+recipe	2SlotLesserVisionRune1	1	100	1	15,10	Lesser Vision Rune
+recipe	2SlotLesserGlacialRune1	1	100	1	1,4	Lesser Glacial Rune
+recipe	2SlotLesserAdeptRune1	1	100	1	1,3	Lesser Adept Rune
+recipe	2SlotLesserIronRune1	1	100	1	6,4	Lesser Iron Rune
+recipe	2SlotLesserDesertRune1	1	100	1	0,4	Lesser Desert Rune
+recipe	2SlotLesserResolveRune1	1	100	1	2,3	Lesser Resolve Rune
+recipe	2SlotLesserRebirthRune1	1	100	1	15,18	Lesser Rebirth Rune
+recipe	2SlotLesserStormRune1	1	100	1	2,4	Lesser Storm Rune
+recipe	2SlotLesserInspirationRune1	1	100	1	15,1	Lesser Inspiration Rune
+recipe	2SlotLesserRobustRune1	1	100	1	0,3	Lesser Robust Rune
+recipe	2SlotLesserStoneRune1	1	100	1	6,1	Lesser Stone Rune
+recipe	2SlotLesserBodyRune1	1	100	1	6,10	Lesser Body Rune
+recipe	2SlotLesserMindRune1	1	100	1	8,10	Lesser Mind Rune
+recipe	2SlotLesserWardRune1	1	100	1	8,18	Lesser Ward Rune
+recipe	2SlotLesserChargingRune1	1	100	1	12,14	Lesser Charging Rune
+recipe	2SlotVisionRune1	1	100	1	13,11	Vision Rune
+recipe	2SlotGlacialRune1	1	100	1	18,12	Glacial Rune
+recipe	2SlotAdeptRune1	1	100	1	18,13	Adept Rune
+recipe	2SlotIronRune1	1	100	1	11,12	Iron Rune
+recipe	2SlotDesertRune1	1	100	1	21,12	Desert Rune
+recipe	2SlotResolveRune1	1	100	1	14,13	Resolve Rune
+recipe	2SlotBodyRune1	1	100	1	11,17	Body Rune
+recipe	2SlotRebirthRune1	1	100	1	13,11	Rebirth Rune
+recipe	2SlotStormRune1	1	100	1	14,12	Storm Rune
+recipe	2SlotMindRune1	1	100	1	17,0	Mind Rune
+recipe	2SlotInspirationRune1	1	100	1	10,11	Inspiration Rune
+recipe	2SlotRobustRune1	1	100	1	21,13	Robust Rune
+recipe	2SlotStoneRune1	1	100	1	11,14	Stone Rune
+recipe	2SlotWardRune1	1	100	1	17,0	Ward Rune
+recipe	2SlotArtificersOrb2	1	100	2	17,13	Artificer's Orb
+recipe	2SlotOrbofAugmentation2	1	100	2	16,14	Orb of Augmentation
+recipe	2SlotOrbofTransmutation2	1	100	2	16,18	Orb of Transmutation
+recipe	2SlotRunicAlloy1	1	100	1	7,15	Runic Alloy
+recipe	2SlotUncutSpiritGem1	1	100	1	16,19	Uncut Spirit Gem
+recipe	2SlotGlassblowersBauble1	1	100	1	24,19	Glassblower's Bauble
+recipe	2SlotGemcuttersPrism1	1	100	1	23,19	Gemcutter's Prism
+recipe	2SlotRegalOrb2	1	100	2	12,19	Regal Orb
+recipe	2SlotArmourersScrap4	1	100	4	18,7	Armourer's Scrap
+recipe	2SlotArcanistsEtcher4	1	100	4	14,7	Arcanist's Etcher
+recipe	2SlotBlacksmithsWhetstone4	1	100	4	21,7	Blacksmith's Whetstone
+recipe	3SlotChargingRune1	1	100	1	23,14,6	Charging Rune
+recipe	3SlotGreaterVisionRune1	1	100	1	13,11,1	Greater Vision Rune
+recipe	3SlotGreaterGlacialRune1	1	100	1	18,12,21	Greater Glacial Rune
+recipe	3SlotGreaterAdeptRune1	1	100	1	18,13,2	Greater Adept Rune
+recipe	3SlotGreaterIronRune1	1	100	1	11,12,19	Greater Iron Rune
+recipe	3SlotGreaterDesertRune1	1	100	1	21,12,24	Greater Desert Rune
+recipe	3SlotGreaterResolveRune1	1	100	1	14,13,24	Greater Resolve Rune
+recipe	3SlotGreaterBodyRune1	1	100	1	11,17,6	Greater Body Rune
+recipe	3SlotGreaterRebirthRune1	1	100	1	13,11,15	Greater Rebirth Rune
+recipe	3SlotGreaterStormRune1	1	100	1	14,12,13	Greater Storm Rune
+recipe	3SlotGreaterMindRune1	1	100	1	17,0,15	Greater Mind Rune
+recipe	3SlotGreaterInspirationRune1	1	100	1	10,11,15	Greater Inspiration Rune
+recipe	3SlotGreaterRobustRune1	1	100	1	21,13,21	Greater Robust Rune
+recipe	3SlotGreaterStoneRune1	1	100	1	11,14,19	Greater Stone Rune
+recipe	3SlotGreaterWardRune1	1	100	1	11,27,2	Greater Ward Rune
+recipe	3SlotGreaterChargingRune1	1	100	1	11,27,0	Greater Charging Rune
+recipe	3SlotUniqueBodyArmour1	1	100	1	19,16,22	Unique Body Armour
+recipe	3SlotUniqueBoots1	1	100	1	19,2,22	Unique Boots
+recipe	3SlotUniqueGloves1	1	100	1	19,2,22	Unique Gloves
+recipe	3SlotUniqueHelmet1	1	100	1	19,3,22	Unique Helmet
+recipe	3SlotArtificersOrb3	1	100	3	6,13,16	Artificer's Orb
+recipe	3SlotExaltedOrb2	1	100	2	7,8,14	Exalted Orb
+recipe	3SlotChaosOrb1	1	100	1	7,14,5	Chaos Orb
+recipe	3SlotRegalOrb3	1	100	3	24,8,14	Regal Orb
+recipe	3SlotRunicAlloy2	1	100	2	13,15,16	Runic Alloy
+recipe	3SlotAdaptiveAlloy1	1	100	1	24,15,6	Adaptive Alloy
+recipe	3SlotLesserJewellersOrb1	1	100	1	16,8,12	Lesser Jeweller's Orb
+recipe	3SlotArmourersScrap6	1	100	6	18,7,1	Armourer's Scrap
+recipe	3SlotArcanistsEtcher6	1	100	6	14,7,17	Arcanist's Etcher
+recipe	3SlotProtectiveAlloy1	1	100	1	23,15,5	Protective Alloy
+recipe	3SlotBlacksmithsWhetstone6	1	100	6	21,7,5	Blacksmith's Whetstone
+recipe	3SlotGreaterOrbofAugmentation1	1	100	1	4,25,3	Greater Orb of Augmentation
+recipe	3SlotGlassblowersBauble2	1	100	2	16,9,14	Glassblower's Bauble
+recipe	3SlotGreaterOrbofTransmutation1	1	100	1	4,25,1	Greater Orb of Transmutation
+recipe	3SlotExpansiveAlloy1	1	100	1	17,15,14	Expansive Alloy
+recipe	3SlotDetonateLiving1	1	100	1	12,1,19	Detonate Living
+recipe	3SlotEternalMarch1	1	100	1	12,1,11	Eternal March
+recipe	3SlotFragmentsofthePast1	1	100	1	12,14,2	Fragments Of The Past
+recipe	3SlotFrostFlameNova1	1	100	1	12,1,0	Frostflame Nova
+recipe	3SlotRepulsion1	1	100	1	12,24,11	Repulsion
+recipe	3SlotRuneHazard1	1	100	1	12,2,13	Conductive Runes
+recipe	3SlotConcussiveRunes1	1	100	1	12,16,18	Concussive Runes
+recipe	3SlotBitterDead1	1	100	1	15,1,27	Bitter Dead
+recipe	3SlotGrimPillars1	1	100	1	17,1,27	Grim Pillars
+recipe	3SlotRemnantsofKalguur1	1	100	1	23,14,27	Remnants of Kalguur
+recipe	3SlotVerisiumInfusion1	1	100	1	8,24,27	Powered by Verisium
+recipe	3SlotVerisiumManifestation1	1	100	1	15,21,27	Verisium Manifestations
+recipe	3SlotRuneforgedBlades1	1	100	1	17,10,27	Runeforged Blades
+recipe	3SlotScouringFlame1	1	100	1	17,0,27	Scouring Flame
+recipe	3SlotAnimusSplinters1	1	100	1	1,23,3	Animus Splinters
+recipe	3SlotExplosiveTransmutation1	1	100	1	1,23,0	Explosive Transmutation
+recipe	3SlotHollowShell1	1	100	1	8,23,24	Hollow Shell
+recipe	3SlotVoltaicBarrier1	1	100	1	27,23,2	Voltaic Barrier
+recipe	3SlotWardboundMinions1	1	100	1	3,23,12	Wardbound Minions
+recipe	3SlotFistofKalguur1	1	100	1	5,23,21	Fist Of Kalguur
+recipe	3SlotRunicExtraction1	1	100	1	15,23,12	Runic Extraction
+recipe	3SlotRunicInfusion1	1	100	1	10,23,3	Runic Infusion
+recipe	3SlotRainOfBlades	1	100	1	8,23,3	Rain of Blades
+recipe	3SlotGemcuttersPrism2	1	100	2	16,19,26	Gemcutter's Prism
+recipe	3SlotPileofVerisium1	1	100	1	12,23,27	Verisium Pile
+recipe	3SlotWardingRuneofReinforcement1	1	100	1	2,27,10	Warding Rune of Reinforcement
+recipe	3SlotWardingRuneofProtection1	1	100	1	13,11,10	Warding Rune of Protection
+recipe	3SlotWardingRuneofDisintegration1	1	100	1	1,6,10	Warding Rune of Disintegration
+recipe	3SlotWardingRuneofDesperation1	1	100	1	5,6,10	Warding Rune of Desperation
+recipe	3SlotWardingRuneofCourage1	1	100	1	1,27,10	Warding Rune of Courage
+recipe	3SlotWardingRuneofNourishment1	1	100	1	15,6,10	Warding Rune of Nourishment
+recipe	3SlotOrbofAlchemy1	1	100	1	7,15,16	Orb of Alchemy
+recipe	4SlotAnimusExchange1	1	100	1	12,16,10,27	Animus Exchange
+recipe	4SlotLeylines1	1	100	1	2,19,15,27	Leylines
+recipe	4SlotRuneWard1	1	100	1	5,16,15,27	Runic Reprieve
+recipe	4SlotTriskelionCascade1	1	100	1	1,19,6,27	Triskelion Cascade
+recipe	4SlotVerisiumComet1	1	100	1	3,19,11,27	Skyfall
+recipe	4SlotHealingRunes1	1	100	1	10,16,11,27	Healing Runes
+recipe	4SlotUniqueBow1	1	100	1	19,13,22,4	Unique Bow
+recipe	4SlotUniqueCrossbow1	1	100	1	19,10,22,4	Unique Crossbow
+recipe	4SlotUniqueFocus1	1	100	1	19,11,22,8	Unique Focus
+recipe	4SlotUniqueOneHandMace1	1	100	1	19,21,22,8	Unique One Hand Mace
+recipe	4SlotUniqueQuarterstaff1	1	100	1	19,21,22,7	Unique Quarterstaff
+recipe	4SlotUniqueQuiver1	1	100	1	19,11,22,21	Unique Quiver
+recipe	4SlotUniqueSceptre1	1	100	1	19,11,22,8	Unique Sceptre
+recipe	4SlotUniqueShield1	1	100	1	19,11,22,16	Unique Shield
+recipe	4SlotUniqueSpear1	1	100	1	19,21,22,4	Unique Spear
+recipe	4SlotUniqueStaff1	1	100	1	19,8,22,4	Unique Staff
+recipe	4SlotUniqueTalisman1	1	100	1	19,21,22,5	Unique Talisman
+recipe	4SlotUniqueTwoHandMace1	1	100	1	19,21,22,14	Unique Two Hand Mace
+recipe	4SlotUniqueWand1	1	100	1	19,8,22,4	Unique Wand
+recipe	4SlotUniqueSword1	1	100	1	19,21,22,5	Unique Sword
+recipe	4SlotExaltedOrb3	1	100	3	7,18,28,12	Exalted Orb
+recipe	4SlotGlassblowersBauble3	1	100	3	16,9,14,17	Glassblower's Bauble
+recipe	4SlotGemcuttersPrism3	1	100	3	16,28,13,17	Gemcutter's Prism
+recipe	4SlotWardingRuneofStability1	1	100	1	1,27,8,6	Warding Rune of Stability
+recipe	4SlotWardingRuneofGlancing1	1	100	1	14,27,11,6	Warding Rune of Glancing
+recipe	4SlotWardingRuneoftheHeart1	1	100	1	10,27,13,6	Warding Rune of Heart
+recipe	4SlotWardingRuneofAnnihilation1	1	100	1	13,27,10,6	Warding Rune of Annihilation
+recipe	4SlotWardingRuneofSalvaging1	1	100	1	12,27,18,6	Warding Rune of Salvaging
+recipe	4SlotWardingRuneofSymbiosis1	1	100	1	3,27,25,6	Warding Rune of Symbiosis
+recipe	4SlotOrbofAlchemy3	1	100	3	7,18,14,10	Orb of Alchemy
+recipe	4SlotChaosOrb2	1	100	2	7,30,0,15	Chaos Orb
+recipe	4SlotCyclonicAlloy1	1	100	1	21,15,14,12	Cyclonic Alloy
+recipe	4SlotGreaterJewellersOrb1	1	100	1	16,30,7,12	Greater Jeweller's Orb
+recipe	4SlotSwiftAlloy1	1	100	1	7,15,28,0	Swift Alloy
+recipe	4SlotUniqueJewellery1	1	100	1	9,18,22,12	Unique Jewellery
+recipe	4SlotRuneofConsistency1	1	100	1	18,10,1,7	Rune of Vitality
+recipe	4SlotRuneofReach1	1	100	1	24,10,1,17	Rune of the Hunt
+recipe	4SlotRuneofFoundations1	1	100	1	24,12,1,25	Rune of Liberation
+recipe	4SlotRuneofthePrism1	1	100	1	18,16,1,25	Rune of Culmination
+recipe	4SlotRuneoftheSoul1	1	100	1	8,10,0,25	Rune of Renown
+recipe	4SlotRuneofCulmination1	1	100	1	24,12,0,18	Rune of Accumulation
+recipe	4SlotRuneofRenown1	1	100	1	8,12,0,11	Rune of Foundations
+recipe	4SlotRuneofAccumulation1	1	100	1	23,10,0,11	Rune of the Prism
+recipe	4SlotRuneoftheAdept1	1	100	1	18,12,2,11	Rune of the Blossom
+recipe	4SlotRuneofDashing1	1	100	1	23,12,4,13	Rune of Consistency
+recipe	4SlotRuneofAcrobatics1	1	100	1	8,4,2,13	Rune of Reach
+recipe	4SlotArchaicRuneofSplinters1	1	100	1	18,3,2,20	Ancient Rune of Splinters
+recipe	4SlotArchaicRuneoftheHorde1	1	100	1	17,5,4,20	Ancient Rune of the Horde
+recipe	4SlotArchaicRuneofAnimosity1	1	100	1	17,4,21,20	Ancient Rune of Animosity
+recipe	4SlotArchaicRuneofDetonation1	1	100	1	9,7,3,20	Ancient Rune of Detonation
+recipe	4SlotArchaicRuneofRetaliation1	1	100	1	17,23,4,20	Ancient Rune of Retaliation
+recipe	4SlotArchaicRuneofDueling1	1	100	1	17,24,6,20	Ancient Rune of Dueling
+recipe	4SlotArchaicRuneofPiercing1	1	100	1	17,5,27,24	Ancient Rune of Extraction
+recipe	4SlotArchaicRuneofBlades1	1	100	1	17,12,6,21	Ancient Rune of Blades
+recipe	4SlotArchaicRuneofExtraction1	1	100	1	9,2,0,8	Ancient Rune of Mechanism
+recipe	4SlotRuneofVitalFlame1	1	100	1	17,2,24,3	Rune of Vital Flame
+recipe	4SlotRuneofConfrontation1	1	100	1	23,14,10,3	Rune of Confrontation
+recipe	4SlotArchaicRuneoftheTitan1	1	100	1	9,5,21,20	Ancient Rune of the Titan
+recipe	4SlotArchaicRuneofShattering1	1	100	1	9,14,2,20	Ancient Rune of Shattering
+recipe	4SlotArchaicRuneofProwess1	1	100	1	23,4,8,20	Ancient Rune of Prowess
+recipe	4SlotArchaicRuneofControl1	1	100	1	24,7,18,20	Ancient Rune of Control
+recipe	4SlotArchaicRuneofDiscovery1	1	100	1	9,19,23,20	Ancient Rune of Discovery
+recipe	4SlotArchaicRuneofDecay1	1	100	1	9,7,8,20	Ancient Rune of Decay
+recipe	4SlotArchaicRuneofWitchcraft1	1	100	1	8,5,19,20	Ancient Rune of Witchcraft
+recipe	4SlotUniqueAmulet1	1	100	1	19,1,0,22	Unique Amulet
+recipe	4SlotUniqueBelt1	1	100	1	19,26,27,22	Unique Belt
+recipe	4SlotUniqueRing1	1	100	1	19,23,1,22	Unique Ring
+recipe	4SlotGreaterRegalOrb1	1	100	1	30,12,25,18	Greater Regal Orb
+recipe	4SlotGreaterExaltedOrb1	1	100	1	30,8,26,16	Greater Exalted Orb
+recipe	4SlotGreaterChaosOrb1	1	100	1	30,10,21,17	Greater Chaos Orb
+recipe	4SlotDivineOrb1	1	100	1	29,28,32,25	Divine Orb
+recipe	5SlotUncutSpiritGem(Level19)1	1	100	1	4,8,16,25,14	Uncut Spirit Gem (Level 19)
+recipe	5SlotUncutSkillGem(Level19)1	1	100	1	4,0,10,1,16	Uncut Skill Gem (Level 19)
+recipe	5SlotAstackofrandomcurrency1	1	100	1	7,20,29,3,14	5x Random Currency
+recipe	5SlotWardingRuneofArmature1	1	100	1	27,17,26,6,13	Warding Rune of Armature
+recipe	5SlotWardingRuneofObsession1	1	100	1	27,25,21,6,0	Warding Rune of Obsession
+recipe	5SlotWardingRuneofEquinox1	1	100	1	27,3,11,6,5	Warding Rune of Equinox
+recipe	5SlotWardingRuneofBodyguards1	1	100	1	27,11,30,6,16	Warding Rune of Bodyguards
+recipe	5SlotWardingRuneofHollowing1	1	100	1	27,2,28,6,8	Warding Rune of Hollowing
+recipe	5SlotGreaterOrbofAugmentation3	1	100	3	15,8,10,7,26	Greater Orb of Augmentation
+recipe	5SlotGreaterOrbofTransmutation3	1	100	3	17,0,1,7,26	Greater Orb of Transmutation
+recipe	5SlotLevel20DetonateLiving1	1	100	1	12,17,19,0,25	Detonate Living
+recipe	5SlotLevel20EternalMarch1	1	100	1	12,16,11,15,25	Eternal March
+recipe	5SlotLevel20FragmentsofthePast1	1	100	1	12,3,2,9,25	Fragments Of The Past
+recipe	5SlotLevel20FrostFlameNova1	1	100	1	12,2,0,4,25	Frostflame Nova
+recipe	5SlotLevel20Repulsion1	1	100	1	12,24,11,2,25	Repulsion
+recipe	5SlotLevel20RuneHazard1	1	100	1	12,2,13,13,25	Conductive Runes
+recipe	5SlotLevel20BitterDead1	1	100	1	15,16,27,9,28	Bitter Dead
+recipe	5SlotLevel20GrimPillars1	1	100	1	17,24,27,4,28	Grim Pillars
+recipe	5SlotLevel20RemnantsofKalguur1	1	100	1	23,3,27,2,28	Remnants of Kalguur
+recipe	5SlotLevel20VerisiumInfusion1	1	100	1	8,24,27,13,28	Powered by Verisium
+recipe	5SlotLevel20VerisiumManifestation1	1	100	1	15,2,27,1,28	Verisium Manifestations
+recipe	5SlotOrbofChance1	1	100	1	19,31,21,5,15	Orb of Chance
+recipe	5SlotRareUnique1	1	100	1	19,22,11,21,26	Rare Unique Item
+recipe	5SlotPerfectJewellersOrb1	1	100	1	16,7,29,25,17	Perfect Jeweller's Orb
+recipe	5SlotPrismaticAlloy1	1	100	1	16,15,7,20,26	Prismatic Alloy
+recipe	5SlotMasterworkRune1	1	100	1	16,22,23,8,15	Masterwork Rune
+recipe	5SlotMysticAlloy1	1	100	1	7,15,31,8,10	Mystic Alloy
+recipe	5SlotChaosOrb3	1	100	3	7,30,29,15,3	Chaos Orb
+recipe	5SlotCraiceannsRuneofWarding1	1	100	1	25,14,1,31,27	Craiceann's Rune of Warding
+recipe	5SlotSaqawalsRuneofErosion1	1	100	1	15,23,13,31,9	Saqawal's Rune of Erosion
+recipe	5SlotFarrulsRuneoftheHunt1	1	100	1	13,5,26,31,21	Farrul's Rune of the Hunt
+recipe	5SlotCraiceannsRuneofRecovery1	1	100	1	29,14,28,31,21	Craiceann's Rune of Recovery
+recipe	5SlotFenumusRuneofSpinning1	1	100	1	4,9,3,31,11	Fenumus' Rune of Spinning
+recipe	5SlotFenumusRuneofDraining1	1	100	1	29,9,1,31,8	Fenumus' Rune of Draining
+recipe	5SlotThaneMyrksRuneofSummer1	1	100	1	0,26,21,31,29	Thane Myrk's Rune of Summer
+recipe	5SlotLadyHestrasRuneofWinter1	1	100	1	14,1,12,31,3	Lady Hestra's Rune of Winter
+recipe	5SlotThaneLeldsRuneofSpring1	1	100	1	2,26,17,31,10	Thane Leld's Rune of Spring
+recipe	5SlotTheGreatwolfsRuneofClaws1	1	100	1	5,21,4,31,9	The Greatwolf's Rune of Claws
+recipe	5SlotTheGreatwolfsRuneofWillpower1	1	100	1	14,21,9,31,4	The Greatwolf's Rune of Willpower
+recipe	5SlotSaqawalsRuneoftheSky1	1	100	1	15,23,5,31,17	Saqawal's Rune of the Sky
+recipe	5SlotFenumusRuneofAgony1	1	100	1	17,9,7,31,13	Fenumus' Rune of Agony
+recipe	5SlotFarrulsRuneofGrace1	1	100	1	4,5,7,31,25	Farrul's Rune of Grace
+recipe	5SlotPerfectOrbofAugmentation1	1	100	1	7,31,23,14,15	Perfect Orb of Augmentation
+recipe	5SlotPerfectOrbofTransmutation1	1	100	1	7,29,23,30,19	Perfect Orb of Transmutation
+recipe	5SlotThaneGrannellsRuneofMastery1	1	100	1	10,26,14,31,16	Thane Grannell's Rune of Mastery
+recipe	5SlotSaqawalsRuneofMemory1	1	100	1	8,23,28,31,18	Saqawal's Rune of Memory
+recipe	5SlotCourtesanMannansRuneofCruelty1	1	100	1	5,1,9,31,17	Courtesan Mannan's Rune of Cruelty
+recipe	5SlotThaneGirtsRuneofWildness1	1	100	1	21,26,21,31,17	Thane Girt's Rune of Wildness
+recipe	5SlotDivineOrb2	1	100	2	29,28,32,25,13	Divine Orb
+recipe	6SlotLevel20AnimusExchange1	1	100	1	8,16,10,27,22,30	Animus Exchange
+recipe	6SlotLevel20Leylines1	1	100	1	8,19,15,27,22,25	Leylines
+recipe	6SlotLevel20RuneWard1	1	100	1	5,16,15,27,22,28	Runic Reprieve
+recipe	6SlotLevel20TriskelionCascade1	1	100	1	8,19,6,27,22,26	Triskelion Cascade
+recipe	6SlotLevel20VerisiumComet1	1	100	1	3,19,11,27,22,30	Skyfall
+recipe	6SlotGreaterExaltedOrb3	1	100	3	30,8,26,10,20,16	Greater Exalted Orb
+recipe	6SlotGreaterChaosOrb3	1	100	3	30,27,21,17,20,31	Greater Chaos Orb
+recipe	6SlotGreaterRegalOrb3	1	100	3	30,12,4,18,20,5	Greater Regal Orb
+recipe	6SlotMedvedsLogbook1	1	100	1	21,13,5,18,31,22	Medved's Saga
+recipe	6SlotUhtredsLogbook1	1	100	1	27,13,6,8,22,31	Uhtred's Saga
+recipe	6SlotVoranasLogbook1	1	100	1	18,13,26,31,22,9	Vorana's Saga
+recipe	6SlotOlrothsLogbook1	1	100	1	3,13,31,19,22,32	Olroth's Saga
+recipe	6SlotLevel20AnimusSplinters1	1	100	1	5,23,7,21,28,27	Animus Splinters
+recipe	6SlotLevel20ExplosiveTransmutation1	1	100	1	17,23,0,17,26,27	Explosive Transmutation
+recipe	6SlotLevel20HollowShell1	1	100	1	8,23,5,16,25,27	Hollow Shell
+recipe	6SlotLevel20VoltaicBarrier1	1	100	1	11,23,24,6,29,27	Voltaic Barrier
+recipe	6SlotLevel20WardboundMinions1	1	100	1	15,23,9,11,30,27	Wardbound Minions
+recipe	6SlotLevel20RainOfBlades	1	100	1	3,23,27,8,6,21	Rain of Blades
+recipe	6SlotChillingFlux1	1	100	1	1,12,16,29,14,18	Chilling Flux
+recipe	6SlotBlazingFlux1	1	100	1	0,24,16,28,21,15	Blazing Flux
+recipe	6SlotCracklingFlux1	1	100	1	2,19,16,10,30,3	Crackling Flux
+recipe	6SlotCountessSeskesRuneofArchery1	1	100	1	31,3,23,22,27,30	Countess Seske's Rune of Archery
+recipe	6SlotHedgewitchAssandrasRuneofWisdom1	1	100	1	31,27,8,22,23,30	Hedgewitch Assandra's Rune of Wisdom
+recipe	6SlotFarrulsRuneoftheChase1	1	100	1	31,5,12,22,29,30	Farrul's Rune of the Chase
+recipe	6SlotPerfectExaltedOrb1	1	100	1	7,25,24,32,20,30	Perfect Exalted Orb
+recipe	6SlotVoidFlux1	1	100	1	9,31,7,28,32,29	Void Flux
+recipe	6SlotUncutSpiritGemLevel201	1	100	1	4,8,28,22,16,30	Uncut Spirit Gem (Level 20)
+recipe	6SlotUncutSkillGemLevel201	1	100	1	4,0,29,22,11,28	Uncut Skill Gem (Level 20)
+recipe	6SlotDivineOrb3	1	100	3	29,28,32,25,13,19	Divine Orb
+recipe	6SlotPerfectChaosOrb1	1	100	1	7,19,30,32,20,19	Perfect Chaos Orb
+recipe	6SlotSovereignAlloy1	1	100	1	7,15,18,9,32,30	Sovereign Alloy
+recipe	6SlotOrbofChance2	1	100	2	19,28,5,21,23,3	Orb of Chance
+recipe	6SlotOrbofAnnulment1	1	100	1	12,4,15,31,18,13	Orb of Annulment
+recipe	7SlotChaosOrb10	1	100	10	22,13,15,21,32,8,7	Chaos Orb
+recipe	7SlotAldursLogbook1	1	100	1	22,13,25,27,32,8,31	Aldur's Saga
+recipe	7SlotOrbofAnnulment2	1	100	2	12,8,13,15,12,2,32	Orb of Annulment
+recipe	7SlotCelestialAlloy1	1	100	1	24,15,19,7,32,28,12	Celestial Alloy
+recipe	7SlotKalguuranAlloy1	1	100	1	23,15,4,21,32,10,29	Transcendent Alloy
+recipe	7SlotBreathofAldur1	1	100	1	28,1,12,14,32,22,26	Breath of Aldur
+recipe	7SlotPassionofAldur1	1	100	1	28,0,21,25,32,22,24	Passion of Aldur
+recipe	7SlotIreofAldur1	1	100	1	28,2,10,23,32,22,19	Ire of Aldur
+recipe	7SlotAstridsCreativity1	1	100	1	22,8,31,7,32,17,29	Astrid's Creativity
+recipe	7SlotBetrayalofAldur1	1	100	1	28,9,26,29,32,22,17	Betrayal of Aldur
+recipe	7SlotCadigansEpiphany1	1	100	1	22,23,30,11,32,28,5	Cadigan's Epiphany
+recipe	8SlotAldurAlloy1	1	100	1	27,15,28,12,32,2,5,22	The Runebinder's Alloy
+recipe	8SlotAncientAlloy1	1	100	1	27,15,31,1,32,16,18,22	The Runefather's Alloy
+recipe	8SlotVoranasCarnage1	1	100	1	21,26,1,0,32,5,20,6	Vorana's Carnage
+recipe	8SlotKatlasGloom1	1	100	1	9,26,29,15,32,13,20,19	Katla's Gloom
+recipe	8SlotThrudsMight1	1	100	1	3,26,24,29,32,27,20,15	Thrud's Might
+recipe	8SlotKolrsHunt1	1	100	1	4,26,23,3,32,21,20,18	Kolr's Hunt
+recipe	8SlotMedvedsTending1	1	100	1	24,26,11,16,32,25,20,7	Medved's Tending
+recipe	8SlotUhtredsSidereus1	1	100	1	31,26,18,12,32,17,20,1	Uhtred's Sidereus
+recipe	8SlotSerlesTriumph1	1	100	1	22,4,11,18,32,30,23,14	Serle's Triumph
+recipe	8SlotPerfectOrbofAugmentation3	1	100	3	7,31,20,0,31,13,5,15	Perfect Orb of Augmentation
+recipe	8SlotPerfectOrbofTransmutation3	1	100	3	7,29,20,3,31,25,18,1	Perfect Orb of Transmutation
+recipe	8SlotPerfectRegalOrb3	1	100	3	3,9,28,18,7,15,20,32	Perfect Regal Orb
+recipe	9SlotExtremelyRareUnique1	1	100	1	19,22,18,32,24,11,16,15,0	Very Rare Unique item
+recipe	9SlotOrbofChance3	1	100	3	19,20,18,27,24,11,16,15,0	Orb of Chance
+recipe	9SlotOrbofAnnulment3	1	100	3	12,8,13,15,12,2,16,10,32	Orb of Annulment
+recipe	9SlotDivineOrb10	1	100	10	29,28,32,25,13,19,9,16,14	Divine Orb
+recipe	9SlotPerfectExaltedOrb3	1	100	3	7,25,28,6,26,30,32,29,9	Perfect Exalted Orb
+recipe	9SlotPerfectChaosOrb3	1	100	3	7,23,30,21,24,32,3,25,17	Perfect Chaos Orb
+recipe	9SlotHinekorasLock1	1	100	1	20,32,27,15,26,25,31,29,26	Hinekora's Lock
+recipe	9SlotMirrorofKalandra1	1	100	1	32,20,31,30,29,28,26,24,6	Mirror of Kalandra
+recipe	10SlotOlrothsBoon1	1	100	1	30,22,32,16,1,15,7,11,31,26	Olroth's Boon
+recipe	10SlotVoranasBoon1	1	100	1	29,22,32,16,9,18,14,11,31,26	Vorana's Boon
+recipe	10SlotUhtredsBoon1	1	100	1	27,22,32,16,2,28,8,11,31,26	Uhtred's Boon
+recipe	10SlotMedvedsBoon1	1	100	1	21,22,32,16,21,17,25,11,31,26	Medved's Boon
+recipe	10SlotOlrothsLegacyRune1	1	100	1	19,22,32,16,0,29,24,11,31,26	Aldur's Legacy
+recipe	8SlotCurrencyPerfectFlux1	1	100	1	22,20,30,25,32,31,19,2	Perfect Flux
+recipe	3SlotLevel5Flux1	13	18	1	24,27,6	Thaumaturgic Flux (Level 5)
+recipe	3SlotLevel6Flux1	19	22	1	24,27,6	Thaumaturgic Flux (Level 6)
+recipe	3SlotLevel7Flux1	23	26	1	24,27,6	Thaumaturgic Flux (Level 7)
+recipe	3SlotLevel8Flux1	27	31	1	24,27,6	Thaumaturgic Flux (Level 8)
+recipe	3SlotLevel9Flux1	32	36	1	24,27,6	Thaumaturgic Flux (Level 9)
+recipe	3SlotLevel10Flux1	37	41	1	24,27,6	Thaumaturgic Flux (Level 10)
+recipe	3SlotLevel11Flux1	42	46	1	24,27,6	Thaumaturgic Flux (Level 11)
+recipe	3SlotLevel12Flux1	47	52	1	24,27,6	Thaumaturgic Flux (Level 12)
+recipe	3SlotLevel13Flux1	53	58	1	24,27,6	Thaumaturgic Flux (Level 13)
+recipe	3SlotLevel14Flux1	59	61	1	24,27,6	Thaumaturgic Flux (Level 14)
+recipe	3SlotLevel15Flux1	62	65	1	24,27,6	Thaumaturgic Flux (Level 15)
+recipe	3SlotLevel16Flux1	66	70	1	24,27,6	Thaumaturgic Flux (Level 16)
+recipe	3SlotLevel17Flux1	71	76	1	24,27,6	Thaumaturgic Flux (Level 17)
+recipe	3SlotLevel18Flux1	77	100	1	24,27,6	Thaumaturgic Flux (Level 18)
+recipe	5SlotLevel19Flux1	1	100	1	4,24,27,5,8	Thaumaturgic Flux (Level 19)
+recipe	6SlotLevel20Flux1	1	100	1	4,24,27,6,8,30	Thaumaturgic Flux (Level 20)

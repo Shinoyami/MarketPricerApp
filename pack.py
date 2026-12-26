@@ -1,4 +1,4 @@
-# Everything the program carries inside itself: pack.py <Plugins/MarketPricer folder of a plugin release> <out folder> [a Farm Counter folder, for a copy of your own]
+# Everything the program carries inside itself: pack.py <Plugins/MarketPricer folder of a plugin release> <out folder> [a Farm Counter folder [a folder with pictures of runes], for a copy of your own]
 import sys, os, struct
 from PIL import Image, ImageDraw
 here = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +25,8 @@ if len(sys.argv) > 3:   # it has no licence: never in a copy that others get
         'League is configured in POEFixer Settings.': 'Set the league under Prices, Market tab.',
         'Check that the disk has free space and that the plugin folder is writable, then save the price again.': 'Check that the disk has free space, then save the price again.',
         'Check the plugin folder is writable.': 'Check the disk has free space.'})
+for sub in ('runes', 'ui') if len(sys.argv) > 4 else ():
+    for f in sorted(os.listdir(os.path.join(sys.argv[4], sub))): files['Resources/runeshape/%s/%s' % (sub, f)] = rd(sys.argv[4], sub, f)
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, 'pack.bin'), 'wb') as f:
     f.write(struct.pack('<I', len(files)))

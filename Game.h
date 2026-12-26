@@ -2,6 +2,7 @@
 // for the places move with game patches: what does not check out is left out, never guessed.
 #pragma once
 #include "Memory.h"
+#include "Runes.h"
 #include "Texts.h"
 #include <atomic>
 #include <chrono>
@@ -45,7 +46,7 @@ struct Grid { int id = 0; Rect rect; std::vector<Tile> tiles; };
 struct Drop { uint32_t id = 0; Addr at = 0, inner = 0; float x = 0, y = 0, z = 0; };
 struct Monster { uint32_t id = 0; Addr at = 0; int rarity = 0; bool friendly = false; float x = 0, y = 0, z = 0; std::string path; };
 struct Bag { int id = 0, w = 0, h = 0; Addr at = 0; std::vector<Item> items; };   // by the character's own lists: also while no window shows it
-struct Seen { std::vector<Monster> monsters; std::vector<Bag> bags; bool stash = false; uint64_t stamp = 0, area = 0; std::vector<Grid> grids; std::vector<Drop> drops; int nodes = 0, entities = 0; double ms = 0; };
+struct Seen { std::vector<Monster> monsters; std::vector<Bag> bags; bool stash = false; uint64_t stamp = 0, area = 0; std::vector<Grid> grids; std::vector<Drop> drops; std::vector<Station> stations; int nodes = 0, entities = 0; double ms = 0; };
 
 // The game tells an item's level, requirement, corruption and mirroring only at places nobody has written down. When
 // the player copies an item (Ctrl+C), the text names them: the place that agrees with every copied item is the one.
@@ -123,6 +124,7 @@ public:
     Offsets o;
     Texts texts;
     Learner learner;
+    Runes runes;
 
     Ses Now() const { const std::lock_guard lock(m_lock); return m_session; }
     Frame Last() const { const std::lock_guard lock(m_lock); return m_frame; }
@@ -227,7 +229,7 @@ public:
         sy = e.scale * (e.index == 1 ? a : e.index == 2 || e.index == 3 ? b : 1.0f);
     }
     // Where elements lie; what is known of the ancestors is kept for the elements after.
-    struct Places { std::unordered_map<Addr, std::pair<Element, std::pair<float, float>>> known; };
+    struct Places { std::unordered_map<Addr, std::pair<Element, std::pair<float, float>>> known; std::vector<Addr> scrolled; };   // scrolled: moved by their parent without saying so
     std::optional<Rect> Where(const Memory& m, const Frame& f, Addr at, Places& p, int depth = 0) const {
         const auto* e = Place(m, f, at, p, depth);
         if (!e) return std::nullopt;
@@ -420,7 +422,7 @@ private:
         Scale(f, e, sx, sy);
         if (e.ok && e.parent && depth < 64) if (const auto* up = Place(m, f, e.parent, p, depth + 1)) {
             x = up->second.first; y = up->second.second;
-            if (e.flags & (1u << 10)) { float ux, uy; Scale(f, up->first, ux, uy); x += up->first.mx * ux; y += up->first.my * uy; }
+            if ((e.flags & (1u << 10)) || std::find(p.scrolled.begin(), p.scrolled.end(), at) != p.scrolled.end()) { float ux, uy; Scale(f, up->first, ux, uy); x += up->first.mx * ux; y += up->first.my * uy; }
         }
         const auto& put = p.known[at] = { e, { x + e.x * sx, y + e.y * sy } };
         return e.ok ? &put : nullptr;
@@ -541,7 +543,7 @@ private:
     struct Known { uint32_t id = 0; int kind = 0; Addr look = 0, life = 0, box = 0; int rarity = 0, missed = 0; bool friendly = false; std::string path; uint64_t seen = 0; Monster last; };   // kind 1: a drop, 2: a monster
     // The drops and the living monsters, from the area's tree of entities.
     void Entities(const Memory& m, const Frame& f, Seen& seen) {
-        if (m_dropsArea != f.area) { m_dropsArea = f.area; m_kinds.clear(); }
+        if (m_dropsArea != f.area) { m_dropsArea = f.area; m_kinds.clear(); m_stations.clear(); }
         const Addr head = m.Ptr(f.areaAt + o["area_entities"]);
         if (!head) return;
         struct Node { Addr left, parent, right; uint8_t color, nil; uint8_t pad[6]; uint32_t id, pad2; Addr entity; };
@@ -555,9 +557,10 @@ private:
             open.push_back(n.left); open.push_back(n.right);
             if (n.id >= 0x40000000 || !Sane(n.entity)) continue;
             Known& k = m_kinds[n.entity];
-            if (k.id != n.id) { k = {}; k.id = n.id; k.path = Path(m, n.entity); k.kind = k.path.starts_with("Metadata/MiscellaneousObjects/WorldItem") ? 1 : k.path.starts_with("Metadata/Monsters/") ? 2 : 0; if (k.path.empty()) k.id = ~0u; }
+            if (k.id != n.id) { k = {}; k.id = n.id; k.path = Path(m, n.entity); k.kind = k.path.starts_with("Metadata/MiscellaneousObjects/WorldItem") ? 1 : k.path.starts_with("Metadata/Monsters/") ? 2 : k.path.starts_with("Metadata/MiscellaneousObjects/Expedition2/Expedition2Encounter") ? 3 : 0; if (k.path.empty()) k.id = ~0u; }
             if (!k.kind) continue;
             k.seen = seen.stamp;
+            if (k.kind == 3) { if (const auto station = ReadStation(m, n.entity)) { m_stations[n.id] = *station; m_stations[n.id].id = n.id; } continue; }
             if (m.Get<uint8_t>(n.entity + o["entity_flags"], 1) & 1) continue;
             if (!k.look) {
                 const auto parts = Parts(m, n.entity);
@@ -587,6 +590,27 @@ private:
         }
         if (m_kinds.size() > 50000) m_kinds.clear();
         seen.entities = static_cast<int>(been.size());
+        for (const auto& [id, station] : m_stations) seen.stations.push_back(station);   // also those far away by now
+    }
+    // A Runeshape station: what listens to the entity's states and names the entity as its owner.
+    std::optional<Station> ReadStation(const Memory& m, Addr entity) const {
+        const auto parts = Parts(m, entity);
+        const auto machine = parts.find("StateMachine"), icon = parts.find("MinimapIcon");
+        if (machine == parts.end()) return std::nullopt;
+        for (const Addr node : m.Vector<Addr>(machine->second + o["machine_listeners"], 64)) {
+            const Addr at = m.Ptr(node) - o["station_listener"];
+            if (!Sane(at) || m.Ptr(at + o["station_owner"]) != entity) continue;
+            Station s;
+            s.holes = m.Get<int>(at + o["station_holes"]);
+            if (s.holes < 1 || s.holes > 12) return std::nullopt;
+            s.place = m.Get<int>(at + o["station_place"], -1);
+            if (const Addr rune = m.Ptr(at + o["station_rune"])) s.rune = runes.Index(m.Wide(m.Ptr(rune), 32)); else s.plain = true;
+            for (const int hole : m.Vector<int>(at + o["station_spread"], 16)) if (hole >= 0 && hole < s.holes) s.spread.push_back(hole);
+            if (m.Get<uint8_t>(at + o["station_settled"]) == 1) s.fixed = m.Wide(m.Ptr(m.Ptr(at + o["station_recipe"])), 64);
+            s.done = icon != parts.end() && m.Get<int>(icon->second + o["icon_done"]) != 0;
+            return s;
+        }
+        return std::nullopt;
     }
 
     mutable std::mutex m_lock, m_namesLock;
@@ -599,5 +623,6 @@ private:
     std::map<int, int> m_unread;
     uint64_t m_dropsArea = 0;
     std::unordered_map<Addr, Known> m_kinds;
+    std::map<uint32_t, Station> m_stations;
     mutable std::unordered_map<Addr, std::string> m_names;
 };

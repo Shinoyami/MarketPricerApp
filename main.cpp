@@ -115,6 +115,24 @@ static void GiveItems(const Grid& g, PsdkInventoryItemVisitorFn cb, void* ud) {
 static const char* NameOf(int id) {
     switch (id) { case Game::kInventory: return "MainInventory1"; case Game::kStash: return "StashInventoryId"; case Game::kRitual: return "RitualShop"; case Game::kShop: return "NpcShop"; case Game::kBox: return "ItemContainer"; case Game::kMerchant: return "MerchantTab"; default: return ""; }
 }
+// The rewards of a Runeshape station, the dearest first.
+struct Offer { const Runes::Recipe* recipe; float each = 0; bool priced = false; };
+static std::vector<Offer> OffersOf(const Station& s) {
+    std::vector<Offer> out;
+    for (const Runes::Recipe* r : g_game.runes.Offers(s, g_frame.level)) { PriceResultAbi p; Offer o{ r }; o.priced = PriceOf(r->name, p); o.each = p.chaos; out.push_back(o); }
+    std::stable_sort(out.begin(), out.end(), [](const Offer& a, const Offer& b) { return a.each * a.recipe->count > b.each * b.recipe->count; });
+    if (s.plain && out.size() > 10) out.resize(10);   // offers nearly every recipe there is
+    return out;
+}
+static const std::vector<Offer>& Offers(const Station& s) {   // asked for on every frame
+    struct Kept { std::string key; std::vector<Offer> offers; };
+    static std::map<uint32_t, Kept> kept;
+    if (kept.size() > 200) kept.clear();
+    const std::string key = std::to_string(g_prices->Get().revision) + " " + std::to_string(g_frame.area) + " " + std::to_string(g_frame.level) + " " + std::to_string(s.holes) + " " + std::to_string(s.rune) + " " + std::to_string(s.place) + " " + s.fixed;
+    Kept& k = kept[s.id];
+    if (k.key != key) { k.key = key; k.offers = OffersOf(s); }
+    return k.offers;
+}
 static Game::Places g_places;   // where elements lie in this frame
 static int32_t ScreenRect(uintptr_t at, float* x, float* y, float* w, float* h) {
     const auto s = g_game.Now();
@@ -296,7 +314,7 @@ static HostAbi MakeHost(ID3D11Device* device) {
         o->parent_addr = e.parent; o->child_count = static_cast<int32_t>(g_game.Children(s->mem, at).size());
         o->relative_x = e.x; o->relative_y = e.y; o->position_mod_x = e.mx; o->position_mod_y = e.my;
         o->unscaled_width = e.w; o->unscaled_height = e.h; o->local_scale_multiplier = e.scale; o->flags = e.flags; o->scale_index = e.index;
-        o->is_visible = e.Visible(); o->has_position_modifier = (e.flags >> 10) & 1; o->string_id_addr = at + g_game.o["ui_text"];
+        o->valid = 1; o->is_visible = e.Visible(); o->has_position_modifier = (e.flags >> 10) & 1; o->string_id_addr = at + g_game.o["ui_text"];
         return int32_t{ 1 };
     };
     h.ui.enumerate_children = [](uintptr_t at, PsdkUiChildVisitorFn cb, void* ud) { const auto s = g_game.Now(); if (!s) return; int i = 0; for (const Addr c : g_game.Children(s->mem, at)) if (!cb(c, i++, ud)) return; };
@@ -304,9 +322,57 @@ static HostAbi MakeHost(ID3D11Device* device) {
     h.ui.is_visible = [](uintptr_t at) { const auto s = g_game.Now(); if (!s) return int32_t{ 0 }; const auto e = g_game.Ui(s->mem, at); return static_cast<int32_t>(e.ok && e.Visible()); };
     h.ui.get_string_id = h.ui.get_text = [](uintptr_t at, char* b, size_t n) { const auto s = g_game.Now(); const std::string t = s ? g_game.Text(s->mem, at) : std::string(); return t.empty() ? size_t{ 0 } : Give(t, b, n); };
     h.ui.compute_screen_rect = ScreenRect;
-    h.ui.get_game_ui_root = h.ui.get_ui_root = [] { return static_cast<uintptr_t>(g_frame.ui); };
+    h.ui.get_game_ui_root = [] { return static_cast<uintptr_t>(g_frame.ui); };
+    h.ui.get_ui_root = [] {   // plugins look for windows from its parent on: where the game's root has none, a child of it answers
+        const auto s = g_game.Now();
+        if (!s || !g_frame.ui || g_game.Ui(s->mem, g_frame.ui).parent) return static_cast<uintptr_t>(g_frame.ui);
+        for (const Addr c : g_game.Children(s->mem, g_frame.ui)) if (g_game.Ui(s->mem, c).parent == g_frame.ui) return static_cast<uintptr_t>(c);
+        return static_cast<uintptr_t>(g_frame.ui);
+    };
+    h.runeshape.enumerate_runeshapes = [](PsdkRuneshapeVisitorFn cb, void* ud) {
+        static constexpr uint32_t colors[] = { 0xFF4FB4FF, 0xFFFFB04F, 0xFF6BE07A, 0xFFE07AD8, 0xFF5CE6F2, 0xFF6A6AFF, 0xFFF2E05C, 0xFFB8B8FF };
+        const auto seen = g_game.Look();
+        if (seen->area != g_frame.area) return;
+        size_t i = 0;
+        for (const Station& s : seen->stations) {
+            const auto& offers = Offers(s);
+            RuneshapeAbi r{};
+            r.entity_id = s.id; r.color = colors[i++ % std::size(colors)]; r.is_unique = s.plain; r.hole_count = s.holes; r.completed = s.done;
+            strcpy_s(r.anchor_name, g_game.runes.Name(s.rune).substr(0, 31).c_str());
+            r.reward_count = static_cast<int32_t>(offers.size()); r.best_index = !offers.empty() && offers[0].priced ? 0 : -1;
+            r.anchor_rune_idx = s.rune; r.anchor_pos = s.place;
+            std::fill(std::begin(r.propagating_slots), std::end(r.propagating_slots), -1); std::fill(std::begin(r.best_runes), std::end(r.best_runes), -1);
+            for (const int hole : s.spread) if (r.propagating_slot_count < 4) r.propagating_slots[r.propagating_slot_count++] = hole;
+            if (r.best_index == 0) for (const int rune : offers[0].recipe->runes) if (r.best_rune_count < 12) r.best_runes[r.best_rune_count++] = rune;
+            if (!cb(&r, ud)) return;
+        }
+    };
+    h.runeshape.enumerate_rewards = [](uint64_t id, PsdkRuneshapeRewardVisitorFn cb, void* ud) {
+        const auto seen = g_game.Look();
+        for (const Station& s : seen->stations) {
+            if (s.id != id) continue;
+            for (const Offer& one : Offers(s)) {
+                const auto& runes = one.recipe->runes;
+                RuneshapeRewardAbi r{};
+                strcpy_s(r.name, one.recipe->name.substr(0, 47).c_str());
+                r.count = one.recipe->count; r.unit_chaos = one.each; r.total_chaos = one.each * r.count; r.priced = one.priced; r.recipe_size = static_cast<int32_t>(runes.size());
+                std::string names;
+                for (const int hole : s.spread) if (static_cast<size_t>(hole) < runes.size()) { names += (names.empty() ? "" : ", ") + g_game.runes.Name(runes[hole]); ++r.propagating_count; r.propagating_has_rare |= runes[hole] >= 23 && runes[hole] <= 32; }
+                strcpy_s(r.propagating_runes, names.substr(0, 63).c_str());
+                if (!cb(&r, ud)) return;
+            }
+            return;
+        }
+    };
     h.ui.get_cull_value = [] { return static_cast<int32_t>(g_frame.cull); };
-    h.compute_screen_rects = [](const uintptr_t* at, int32_t count, PsdkScreenRectAbi* o) { int32_t n = 0; for (int32_t i = 0; i < count; ++i) { o[i] = {}; n += o[i].ok = ScreenRect(at[i], &o[i].x, &o[i].y, &o[i].w, &o[i].h); } return n; };
+    // Asked for the Runeshape panel alone: its recipe list, what that lies in, then the labels. The list, or its holder, is scrolled by the element around it.
+    h.compute_screen_rects = [](const uintptr_t* at, int32_t count, PsdkScreenRectAbi* o) {
+        const auto s = g_game.Now();
+        Game::Places places; places.scrolled.assign(at, at + (std::min)(count, 2));
+        int32_t n = 0;
+        for (int32_t i = 0; i < count; ++i) { o[i] = {}; if (const auto r = s ? g_game.Where(s->mem, g_frame, at[i], places) : std::nullopt) { o[i] = { r->x, r->y, r->w, r->h, 1 }; ++n; } }
+        return n;
+    };
     h.gamepad_get_status = [](void*, GamepadStatusAbi* o) { if (!o || o->size_bytes < sizeof(GamepadStatusAbi)) return int32_t{ 0 }; o->status = PSDK_GAMEPAD_STATUS_IDLE; o->port = -1; o->controller_ui = g_frame.controller; o->requested = 0; return int32_t{ 1 }; };
 
     h.memory.read = [](uintptr_t at, void* to, size_t size) { const auto s = g_game.Now(); return static_cast<int32_t>(s && s->mem.Read(at, to, size)); };
@@ -340,7 +406,7 @@ static HostAbi MakeHost(ID3D11Device* device) {
     h.info_window_begin = [](void*, const InfoWindowDescAbi* d, uint8_t* open, InfoWindowFrameAbi* o) {
         if (!d || !d->window_id || (open && !*open)) return int32_t{ 0 };
         const bool own = d->legacy_x == -1 && d->legacy_y == -1;
-        ImGui::SetNextWindowPos({ own ? d->default_x : d->legacy_x, own ? d->default_y : d->legacy_y }, ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowPos({ own ? d->default_x : d->legacy_x, own ? d->default_y : d->legacy_y + (std::strcmp(d->window_id, "runeshape") ? 0 : 160) }, ImGuiCond_FirstUseEver);   // below the farm counter
         if (d->default_w > 0 && d->default_h > 0) ImGui::SetNextWindowSize({ d->default_w, d->default_h }, ImGuiCond_FirstUseEver);
         const bool visible = ImGui::Begin(((d->title ? d->title : "") + std::string("###") + g_drawing + "." + d->window_id).c_str(), nullptr, d->imgui_flags | (g_menu ? 0 : ImGuiWindowFlags_NoInputs));
         if (o) { o->visible = visible; o->detached = 0; o->interactive = g_menu; }
@@ -741,6 +807,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     g_game.o.Load(g_home / "data" / "offsets.txt");
     g_game.texts.Load(g_home / "data");
+    g_game.runes.Load(g_home / "data" / "runeshapes.txt");
+    SetCurrentDirectoryW(g_home.c_str());   // the pictures of the runes are asked for from here
     g_game.learner.Load(g_home / "config" / "learned.txt");
     if (!g_game.o["ingame_ui"] || !g_game.texts.Mods()) { MessageBoxW(nullptr, L"This copy of Market Pricer is damaged. Please get it again.", L"Market Pricer", MB_ICONERROR); return 1; }
 
@@ -783,6 +851,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     Look::logo = Picture(static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, 0)), 32);
     ImGui_ImplWin32_Init(g_window); ImGui_ImplDX11_Init(g_device, g_context);
 
+    {   // The weights of runes are set in Fixer's radar, which is not here: without them only zeros would show.
+        const fs::path file = g_home / "Plugins" / "MarketPricer" / "config" / "settings.json";
+        std::ifstream f(file, std::ios::binary); auto j = f ? nlohmann::json::parse(f, nullptr, false) : nlohmann::json::object(); f.close();
+        if (j.is_object() && j.value("showRuneshapeWeights", true)) { j["showRuneshapeWeights"] = false; fs::create_directories(file.parent_path(), ec); std::ofstream(file, std::ios::binary) << j.dump(2); }
+    }
     g_prices = std::make_unique<Prices>(g_home / "config" / "poe_ninja.json");
     g_prices->SetLeague(LeagueSetting());
     {

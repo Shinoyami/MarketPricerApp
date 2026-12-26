@@ -22,6 +22,15 @@ int main(int argc, char** argv) {
     Check(!l.Known(Learner::Mirrored), "knows nothing it was not told");
     for (const int level : { 71, 72, 9 }) l.Teach(Learner::Level, level, *sample(level, false, 0x224));
     Check(l.Known(Learner::Level) && l.Known(Learner::Level)->at == 0x224, "learns again after a patch");
+    Runes r; r.Load("data/runeshapes.txt");
+    const auto offers = [&](int holes, const char* rune, int place, int level, bool plain = false, const char* fixed = "") { Station x; x.holes = holes; x.rune = r.Index(rune); x.place = place; x.plain = plain; x.fixed = fixed; std::string out; for (const auto* one : r.Offers(x, level)) out += std::to_string(one->count) + " " + one->name + "; "; return out; };
+    Check(r.Index("Bait") == 33 && r.Name(12) == "Cyclonic" && r.Index("?") == -1, "runes");
+    Check(offers(2, "Adaptive", 0, 79).find("1 Exalted Orb; ") != std::string::npos, "a whole rune word");
+    Check(offers(2, "Adaptive", 1, 79).find("1 Exalted Orb; ") == std::string::npos, "the rune in another place");
+    Check(offers(1, "Tempest", 0, 79).find("Augmentation") == std::string::npos, "too few holes");
+    Check(offers(3, "Fire", 0, 3) != offers(3, "Fire", 0, 79), "the level of the area");
+    Check(offers(4, "Fire", 0, 79, false, "7SlotChaosOrb10") == "10 Chaos Orb; ", "a settled recipe");
+    Check(offers(3, "?", 0, 79).empty() && offers(2, "?", -1, 79, true).size() > 500, "no rune, and one not known");
     if (argc > 1) {
         Prices p(argv[1]);
         for (int i = 0; i < 45 && (p.Get().busy || !p.Get().count); ++i) Sleep(1000);

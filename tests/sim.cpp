@@ -107,6 +107,21 @@ int main(int argc, char** argv) {
         const P big = Ui(root, 1300, 50, 500, 700); Put(big + 0x4E0, Make(head));
     }
 
+    // The Runeshape panel, scrolled by half a row, below the interface; "runes2": the interface has a parent of its own.
+    const bool runes2 = argc > 1 && !std::strcmp(argv[1], "runes2"), runes = runes2 || (argc > 1 && !std::strcmp(argv[1], "runes"));
+    if (runes) {
+        Put<uint32_t>(left + 0x168, 0); Put<uint32_t>(ritual + 0x168, 0);
+        if (runes2) { const P top = Ui(0, 0, 0, 2844, 1600); PutVec(top + 0x10, std::vector<P>{ root }); Put(root + 0xB8, top); }
+        const P window = Ui(root, 700, 200, 900, 1100), caption = Ui(window, 200, 20, 500, 40); PutStr(caption + 0x358, L"Runeshape Combinations");
+        const P body = Ui(window, 20, 100, 860, 900), view = Ui(body, 0, 0, 860, 900); Put(view + 0x10C, -50.0f);
+        const P holder = Ui(view, 0, 0, 860, 4000), list = Ui(holder, 0, 0, 860, 4000);
+        const std::pair<const wchar_t*, int> rows[] = { { L"1x Exalted Orb", 2 }, { L"10x Chaos Orb", 7 }, { L"1x Divine Orb", 4 }, { L"3x Orb of Augmentation", 2 }, { L"Unique Belt", 5 } };
+        for (int i = 0; i < 40; ++i) {
+            const auto& [text, n] = rows[i % 5]; const P row = Ui(list, 0, i * 100.0f, 860, 90, i < 30), label = Ui(row, 480, 30, 300, 30); PutStr(label + 0x358, text);
+            for (int k = 0; k < n; ++k) Ui(row, 10 + k * 55.0f, 20, 50, 50);
+        }
+    }
+
     const P area = New(), server = New(), player = New(), bagList = New(0x300), wornList = New(0x300), hand = New(0x300);
     Put<uint8_t>(area + 0xD0, 79); Put(area + 0x5C8, server); PutVec(server + 0x48, std::vector<P>{ player });
     const int one[2]{ 1, 1 }; std::memcpy(reinterpret_cast<void*>(wornList + 0x150), one, 8); const P entry = New(0x20); Put(entry, belt); PutVec(wornList + 0x170, std::vector<P>{ entry });
@@ -126,6 +141,16 @@ int main(int argc, char** argv) {
     Put(area + 0x5E8, Entity(L"Metadata/Characters/Str/StrFour", { { "Player", me }, { "Render", New(0x300) } })); Put<uint32_t>(area + 0x12C, 0xABCD1234u);
     for (const auto& [t, x] : drops) { const P box = New(0x40), look = New(0x300); Put(box + 0x28, Make(*t)); Put(look + 0x138, x); Put(look + 0x13C, 0.25f); Put(look + 0x140, 0.0f); node(id++, Entity(L"Metadata/MiscellaneousObjects/WorldItem", { { "WorldItem", box }, { "Render", look } })); }
 
+    if (runes) {   // four stations: a rune in the first of two holes, one without a rune, one done, one with its recipe fixed
+        const auto name = [&](const wchar_t* t) { const P row = New(0x90); Put(row, Wide(t)); return row; };
+        for (int i = 0; i < 4; ++i) {
+            const P station = New(0x200), node1 = New(0x20), other = New(0x20), machine = New(0x200), icon = New(0x40), look = New(0x300); Put(look + 0x138, 5.0f);
+            Put(station + 0x38, i == 3 ? 4 : 2); Put(station + 0x3C, 0); if (i != 1) Put(station + 0x28, name(i == 3 ? L"Tempest" : L"Adaptive")); PutVec(station + 0x40, std::vector<int>{ 1 });
+            if (i == 3) { Put<uint8_t>(station + 0x5C, 1); Put(station + 0x60, name(L"7SlotChaosOrb10")); }
+            Put(other, New(0x400) + 0x200); Put(node1, station + 0xA0); PutVec(machine + 0x20, std::vector<P>{ other, node1 }); Put(icon + 0x10, i == 2 ? 1 : 0);
+            const P e = Entity(L"Metadata/MiscellaneousObjects/Expedition2/Expedition2Encounter", { { "Render", look }, { "StateMachine", machine }, { "MinimapIcon", icon } }); Put(station + 0x10, e); node(id++, e);
+        }
+    }
     const P game = New(0x1000), world = New(), input = New(), details = New(), arearow = New(0x40), states = New(0x200);
     Put(game + 0x290, area); Put(game + 0x328, world); Put(game + 0x300, input); Put(game + 0x308, root); Put<uint8_t>(input + 0x290, controller);
     float m[16]{ 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 }; std::memcpy(reinterpret_cast<void*>(world + 0x98 + 0xF8), m, 64);

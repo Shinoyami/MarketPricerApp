@@ -50,6 +50,16 @@ mod_row 28
 stack_count 18
 worlditem_item 28
 render_position 138
+icon_done 10
+machine_listeners 20
+station_listener A0
+station_owner 10
+station_rune 28
+station_holes 38
+station_place 3C
+station_spread 40
+station_settled 5C
+station_recipe 60
 renderitem_art 28
 armour_row 10
 armour_values 10

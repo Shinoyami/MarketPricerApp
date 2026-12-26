@@ -23,7 +23,6 @@ The program looks for a new version here on GitHub, tells you, and puts it in pl
 
 ## Not there yet
 
-- The Runeshape stations on the map.
 - With a controller, the inventory, the stash and the shops can count as one window.
 
 ## Build
