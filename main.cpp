@@ -98,6 +98,19 @@ static InventoryAbi GridOf(const Grid& g) {
     a.total_boxes_x = (std::max)(1, static_cast<int>(g.rect.w / a.cell_size + 0.5f)); a.total_boxes_y = (std::max)(1, static_cast<int>(g.rect.h / a.cell_size + 0.5f));
     return a;
 }
+// A tab of the stash that no window shows as such.
+static InventoryAbi TabOf(const Bag& b) { InventoryAbi a{}; a.inventory_id = b.id; a.total_boxes_x = b.w; a.total_boxes_y = b.h; a.address = b.at; a.server_request_counter = 1; return a; }
+static const Bag* TabById(const Seen& s, int id) { if (s.tabs) for (const Bag& b : *s.tabs) if (b.id == id) return &b; return nullptr; }
+static void GiveTab(const Bag& b, PsdkInventoryItemVisitorFn cb, void* ud) {
+    for (size_t n = 0; n < b.items.size(); ++n) {
+        const Item& t = b.items[n];
+        InventoryItemAbi i{};
+        i.address = t.at; i.slot_x = b.cells[n] % b.w; i.slot_y = b.cells[n] / b.w; i.width = i.height = 1; i.stack_count = t.stack; i.rarity = t.rarity; i.item_level = t.level; i.required_level = t.required;
+        i.is_identified = t.identified; i.is_corrupted = t.corrupted; i.is_currency = t.rarity < 0;
+        i.path_addr = Keep(t.path); i.base_type_name_addr = Keep(t.base); i.unique_name_addr = Keep(t.unique);
+        if (!cb(&i, ud)) return;
+    }
+}
 static const Grid* GridById(const Seen& s, int id) { for (const Grid& g : s.grids) if (g.id == id) return &g; return nullptr; }
 static void GiveItems(const Grid& g, PsdkInventoryItemVisitorFn cb, void* ud) {
     const float cell = g_frame.height / 20.5f;
@@ -237,8 +250,9 @@ static HostAbi MakeHost(ID3D11Device* device) {
     h.inventory.get = [](int32_t id, InventoryAbi* o) { const auto seen = g_game.Look(); const Grid* g = GridById(*seen, id); *o = g ? GridOf(*g) : InventoryAbi{}; return static_cast<int32_t>(g != nullptr); };
     h.inventory.enumerate = [](PsdkInventoryVisitorFn cb, void* ud) {   // the shops are asked for by their number
         for (const auto seen = g_game.Look(); const Grid& g : seen->grids) if (g.id != Game::kShop && g.id != Game::kBox && g.id != Game::kMerchant) { const InventoryAbi a = GridOf(g); if (!cb(&a, ud)) return; }
+        if (const auto seen = g_game.Look(); seen->tabs) for (const Bag& b : *seen->tabs) { const InventoryAbi a = TabOf(b); if (!cb(&a, ud)) return; }
     };
-    h.inventory.enumerate_items = [](int32_t id, PsdkInventoryItemVisitorFn cb, void* ud) { const auto seen = g_game.Look(); if (const Grid* g = GridById(*seen, id)) GiveItems(*g, cb, ud); };
+    h.inventory.enumerate_items = [](int32_t id, PsdkInventoryItemVisitorFn cb, void* ud) { const auto seen = g_game.Look(); if (const Grid* g = GridById(*seen, id)) GiveItems(*g, cb, ud); else if (const Bag* b = TabById(*seen, id)) GiveTab(*b, cb, ud); };
     h.read_inventory_snapshot = [](int32_t id, InventoryAbi* o, uint64_t* stamp, uint64_t* area, PsdkInventoryItemVisitorFn cb, void* ud) {
         const auto seen = g_game.Look();
         if (id == 1 || id == 13) {   // what the character carries, whatever window is open
@@ -990,6 +1004,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         s << "monsters " << seen->monsters.size() << " stash " << seen->stash << " hash " << g_frame.areaHash << "\n";
         for (const Grid& g : seen->grids) for (const Tile& t2 : g.tiles) s << "inventory " << g.id << ": " << t2.item.base << " | " << t2.item.unique << " | rarity " << t2.item.rarity << " identified " << t2.item.identified << " stack " << t2.item.stack << " level " << t2.item.level << " at " << t2.rect.x << "," << t2.rect.y << " " << t2.rect.w << "x" << t2.rect.h << "\n";
         const auto ses = g_game.Now();
+        if (ses) for (const Bag& b : g_game.Tabs(ses->mem, g_frame)) {
+            float worth = 0; int priced = 0;
+            for (const Item& i : b.items) { PriceResultAbi p; if (PriceOf(i.unique.empty() ? i.base : i.unique, p)) { worth += p.chaos * i.stack; ++priced; } }
+            s << "tab " << b.id << ": " << b.w << "x" << b.h << ", " << b.items.size() << " items, " << priced << " listed, " << worth << " chaos\n";
+        }
         for (const Drop& d : seen->drops) { const auto i = ReadItem(d.inner); float x = 0, y = 0; g_game.ToScreen(g_frame, d.x, d.y, d.z, x, y); s << "ground: " << (i ? i->base + " | " + i->unique : "?") << " at " << x << "," << y << "\n"; }
         for (const Grid& g : seen->grids) for (const Tile& t2 : g.tiles) for (const auto& m : ses ? g_game.Mods(ses->mem, t2.item.at) : std::vector<Game::Rolled>()) {
             s << "  " << t2.item.base << ": " << m.id << " -> ";

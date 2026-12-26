@@ -31,7 +31,7 @@ The key and the controller buttons are on the Prices page, in the Market tab. Th
 
 ## Scan the stash
 
-Items in the stash are not searched by themselves. Press **Scan prices** above the open stash or merchant tab, or **F6**: every item without a listed price is searched, but no waystones, and the prices are kept. Scanning again searches what is new and what is older than 6 hours.
+Items in the stash are not searched by themselves. Press **Scan all tabs** above the open stash tab, or **F6**: every item of all your stash tabs without a listed price is searched, but no waystones, and the prices are kept. The game loads a tab only when it is opened, so press it once and open your other tabs: each joins the scan until you close the stash. In a merchant or guild tab it searches that tab. Scanning again searches what is new and what is older than 6 hours.
 
 ## Updates
 

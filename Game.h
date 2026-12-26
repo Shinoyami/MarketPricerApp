@@ -45,8 +45,8 @@ struct Tile { Item item; Rect rect, cell; };   // cell: within its window, where
 struct Grid { int id = 0; Rect rect; std::vector<Tile> tiles; };
 struct Drop { uint32_t id = 0; Addr at = 0, inner = 0; float x = 0, y = 0, z = 0; };
 struct Monster { uint32_t id = 0; Addr at = 0; int rarity = 0; bool friendly = false; float x = 0, y = 0, z = 0; std::string path; };
-struct Bag { int id = 0, w = 0, h = 0; Addr at = 0; std::vector<Item> items; };   // by the character's own lists: also while no window shows it
-struct Seen { std::vector<Monster> monsters; std::vector<Bag> bags; bool stash = false; uint64_t stamp = 0, area = 0; std::vector<Grid> grids; std::vector<Drop> drops; std::vector<Station> stations; int nodes = 0, entities = 0; double ms = 0; };
+struct Bag { int id = 0, w = 0, h = 0; Addr at = 0; std::vector<Item> items; std::vector<int> cells; };   // by the character's own lists: also while no window shows it
+struct Seen { std::vector<Monster> monsters; std::vector<Bag> bags; bool stash = false; uint64_t stamp = 0, area = 0; std::vector<Grid> grids; std::vector<Drop> drops; std::vector<Station> stations; std::shared_ptr<const std::vector<Bag>> tabs; int nodes = 0, entities = 0; double ms = 0; };
 
 // The game tells an item's level, requirement, corruption and mirroring only at places nobody has written down. When
 // the player copies an item (Ctrl+C), the text names them: the place that agrees with every copied item is the one.
@@ -391,12 +391,17 @@ public:
         seen->stash = grids.count(kStash) || (seen->stash && std::none_of(grids.begin(), grids.end(), other));
         for (auto& [id, g] : grids) if (!g.tiles.empty()) seen->grids.push_back(std::move(g));
         Carried(m, f, *seen);
+        if (!grids.count(kStash)) m_tabs = nullptr;
+        else if (!m_tabs || began - m_tabsAt > std::chrono::seconds(1)) { m_tabsAt = began; m_tabs = std::make_shared<const std::vector<Bag>>(StashTabs(m, f)); }
+        seen->tabs = m_tabs;
         Entities(m, f, *seen);
         QueryPerformanceCounter(&b);
         seen->ms = 1000.0 * static_cast<double>(b.QuadPart - a.QuadPart) / static_cast<double>(q.QuadPart);
         const std::lock_guard lock(m_lock);
         if (m_session == s) m_seen = seen;
     }
+
+    std::vector<Bag> Tabs(const Memory& m, const Frame& f) const { return StashTabs(m, f); }   // for --test: also while the stash is closed
 
     // The player copied an item: `text` is the game's, the pointer lies on the item.
     bool Copied(const std::string& text, float x, float y) {
@@ -528,6 +533,27 @@ private:
     }
     // The backpack (1) and the item on the cursor (13). A list that is not all there is left out: an item that could
     // not be read must not look like one that is gone.
+    // The tabs of the stash the game has loaded, shown or not, and those for sale: their numbers come after all fixed ones.
+    std::vector<Bag> StashTabs(const Memory& m, const Frame& f) const {
+        struct Row { int32_t id, pad; Addr first, second; };
+        std::vector<Bag> out;
+        const auto players = m.Vector<Addr>(m.Ptr(f.areaAt + o["area_server"]) + o["server_players"], 64);
+        if (players.empty() || !Sane(players[0])) return out;
+        for (const Row& r : m.Vector<Row>(players[0] + o["player_inventories"], 4096)) {
+            int box[2]{};
+            if ((r.id >= 0 && (r.id < 165 || r.id > 9999)) || !Sane(r.first) || !m.Read(r.first + o["inventory_size"], box, sizeof(box)) || box[0] < 1 || box[1] < 1 || box[0] > 1000 || box[1] > 1000) continue;
+            const auto entries = m.Vector<Addr>(r.first + o["inventory_items"], 4096);
+            if (entries.size() != static_cast<size_t>(box[0]) * box[1]) continue;
+            Bag b; b.id = r.id; b.at = r.first; b.w = box[0]; b.h = box[1];
+            std::unordered_set<Addr> been;
+            for (size_t i = 0; i < entries.size(); ++i)
+                if (entries[i] && been.insert(entries[i]).second) if (const auto item = Read(m, m.Ptr(entries[i]))) { b.items.push_back(*item); b.cells.push_back(static_cast<int>(i)); }
+            out.push_back(std::move(b));
+        }
+        return out;
+    }
+    std::shared_ptr<const std::vector<Bag>> m_tabs;   // read once a second while the stash is open
+    std::chrono::steady_clock::time_point m_tabsAt{};
     void Carried(const Memory& m, const Frame& f, Seen& seen) {
         struct Row { int32_t id, pad; Addr first, second; };
         const auto players = m.Vector<Addr>(m.Ptr(f.areaAt + o["area_server"]) + o["server_players"], 64);

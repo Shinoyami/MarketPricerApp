@@ -144,6 +144,12 @@ int main(int argc, char** argv) {
     const int one[2]{ 1, 1 }; std::memcpy(reinterpret_cast<void*>(wornList + 0x150), one, 8); const P entry = New(0x20); Put(entry, belt); PutVec(wornList + 0x170, std::vector<P>{ entry });
     struct Row { int id, pad; P a, b; }; std::vector<Row> lists{ { 1, 0, bagList, bagList - 16 }, { 11, 0, wornList, wornList - 16 }, { 13, 0, hand, hand - 16 } };
     if (device2 || gems) { const P list = New(0x300); const int three[2]{ static_cast<int>(slotted.size()), 1 }; std::memcpy(reinterpret_cast<void*>(list + 0x150), three, 8); PutVec(list + 0x170, slotted); lists.push_back({ 110, 0, list, list - 16 }); }
+    if (argc > 1 && !std::strcmp(argv[1], "tabs")) {   // the stash's own lists: the open tab, two closed ones and one for sale
+        const auto list = [&](int number, int w, int h, const std::vector<P>& items) { const P l = New(0x300); const int box[2]{ w, h }; std::memcpy(reinterpret_cast<void*>(l + 0x150), box, 8); std::vector<P> cells(w * h); for (size_t i = 0; i < items.size(); ++i) { cells[i] = New(0x20); Put(cells[i], items[i]); } PutVec(l + 0x170, cells); lists.push_back({ number, 0, l, l - 16 }); };
+        std::vector<P> open; P* kids = reinterpret_cast<P*>(content + 0x10); for (P* k = reinterpret_cast<P*>(kids[0]); k < reinterpret_cast<P*>(kids[1]); ++k) if (const P item = *reinterpret_cast<P*>(*k + 0x4E0)) open.push_back(item);
+        Thing amulet = ring; amulet.path = L"Metadata/Items/Amulets/FourAmulet8"; amulet.base = L"Stellar Amulet";
+        list(165, 24, 24, open); list(171, 53, 4, { Make(divine), Make(chaos) }); list(172, 24, 24, { Make(amulet), Make(map) }); list(173, 12, 8, {}); list(-2147483645, 12, 12, { Make(head) });
+    }
     PutVec(player + 0x320, lists);
     const int size[2]{ 12, 5 }; std::memcpy(reinterpret_cast<void*>(bagList + 0x150), size, 8); PutVec(bagList + 0x170, carried); std::memcpy(reinterpret_cast<void*>(hand + 0x150), one, 8); PutVec(hand + 0x170, std::vector<P>{ 0 });
     // Three drops and a monster in the tree of entities.
