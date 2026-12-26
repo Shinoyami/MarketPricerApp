@@ -19,7 +19,7 @@ Settings are kept in `%LOCALAPPDATA%\Market Pricer`.
 
 ## Price check window
 
-Hover an item in an open inventory, stash, shop or merchant tab and press **Ctrl + E**. A window opens with the item's modifiers: tick the ones that matter, set the lowest and highest numbers, choose how many of them an item must have, and press Search. It shows what sellers ask, the cheapest first, and can open the same search on the trade site. Esc closes it.
+Hover an item, or select it with the controller, in an open inventory, stash, shop or merchant tab and press **Ctrl + E**. A window opens with the item's modifiers: tick the ones that matter, set the lowest and highest numbers, choose how many of them an item must have, and press Search. It shows what sellers ask, the cheapest first, and can open the same search on the trade site. Esc closes it.
 
 The shortcut is on the Prices page, in the Market tab. Only one program can use a shortcut: if PoE Fixer has the same one, change it in one of them.
 
