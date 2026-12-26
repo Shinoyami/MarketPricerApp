@@ -25,7 +25,7 @@ The shortcut is on the Prices page, in the Market tab. Only one program can use 
 
 ## Search an item first
 
-Items wait in one queue and are searched one by one, at least 2 seconds apart. Hover an item and press **F5** (with a controller: select it and press **both sticks in**, L3 + R3) and it is searched before all the others, without the 2 seconds. That also works for items the options skip, for prices you want to renew, and with the automatic search off. The trade site's own limits still count.
+Items wait in one queue and are searched one by one, at least 2 seconds apart. Hover an item and press **F5** (with a controller: select it and press the **left stick in**, L3) and it is searched before all the others, without the 2 seconds. That also works for items the options skip, for prices you want to renew, and with the automatic search off. The trade site's own limits still count: 30 searches in 5 minutes and 600 in 6 hours. When most of the 600 are used, the other items go on slowly, one every few minutes, and a note above the backpack says so.
 
 The key and the controller buttons are on the Prices page, in the Market tab. The game gets them too, so choose some it does not use. The controller needs to be one that Windows sees as an Xbox controller.
 
