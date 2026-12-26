@@ -71,6 +71,7 @@ private:
         Load();
         int failures = 0;
         for (;;) {
+            Icons();
             std::string league;
             { const std::lock_guard lock(m_lock); league = m_wanted; m_status.busy = true; }
             const Status have = Get();
@@ -80,6 +81,23 @@ private:
             { const std::lock_guard lock(m_lock); m_status.busy = false; }
             const HANDLE both[] = { m_stop, m_wake };
             if (WaitForMultipleObjects(2, both, FALSE, ok ? 60000 : 60000u << failures) == WAIT_OBJECT_0) return;
+        }
+    }
+    // The three currencies' pictures, once, from the game's own server. The plugin draws them next to prices.
+    void Icons() {
+        static constexpr std::pair<const char*, const char*> all[] = { { "Divine Orb.png", "CurrencyModValues" }, { "Exalted Orb.png", "CurrencyAddModToRare" }, { "Chaos Orb.png", "CurrencyRerollRare" } };
+        const auto folder = m_file.parent_path().parent_path() / "Plugins" / "MarketPricer" / "currency";
+        std::error_code ec;
+        std::unique_ptr<Market::Http> http;
+        for (const auto& [name, art] : all) {
+            if (std::filesystem::exists(folder / name, ec)) continue;
+            if (!http) http = std::make_unique<Market::Http>(L"web.poecdn.com", m_stop);
+            const Market::Answer a = http->Ask(std::string("/image/Art/2DItems/Currency/") + art + ".png?scale=1");
+            if (a.status != 200 || !a.body.starts_with("\x89PNG")) return;   // letters until then
+            std::filesystem::create_directories(folder, ec);
+            const auto fresh = folder / (std::string(name) + ".new");
+            { std::ofstream f(fresh, std::ios::binary); f.write(a.body.data(), static_cast<std::streamsize>(a.body.size())); if (!f) return; }
+            std::filesystem::rename(fresh, folder / name, ec);
         }
     }
     bool Fetch(std::string league) {

@@ -83,6 +83,8 @@ int main(int argc, char** argv) {
     const Thing body{ L"Metadata/Items/Armours/BodyArmours/FourBodyStr2", L"Fur Plate", 2, true, 1, 82, { { L"LocalIncreasedPhysicalDamageReductionRatingPercent5", { 70 } }, { L"IncreasedLife8", { 101 } } }, nullptr, nullptr, true };
     const Thing gem{ L"Metadata/Items/Gems/SkillGemUncut", L"Uncut Skill Gem (Level 19)" };
 
+    const Thing plain{ L"Metadata/Items/Rings/FourRing1", L"Iron Ring", 0, true, 1, 12 };
+
     const P root = Ui(0, 0, 0, 2844, 1600);
     const P left = Ui(root, 0, 0, 990, 1600), right = Ui(root, 1854, 0, 990, 1600);
     const P worn = Ui(right, 200, 100, 400, 700), bag = Ui(right, 27, 900, 936, 390);
@@ -92,11 +94,18 @@ int main(int argc, char** argv) {
     Ui(bag, 0, 0, 50, 50, false);
     // A stash list that scrolls: 2000 high in a window of 1000, the bar's handle half way down.
     const P frame = Ui(left, 27, 200, 936, 1000); Ui(frame, 0, 0, 10, 10); const P content = Ui(frame, 0, 0, 900, 2000), bar = Ui(frame, 905, 0, 20, 1000); Ui(bar, 2, 250, 16, 500);
-    Tile(content, 0, 0, 1, 1, chaos); Tile(content, 0, 8, 1, 1, chaos); Tile(content, 2, 9, 1, 1, unknown);
+    Tile(content, 0, 0, 1, 1, chaos); Tile(content, 0, 8, 1, 1, chaos); Tile(content, 2, 9, 1, 1, unknown); Tile(content, 4, 9, 1, 1, plain); Tile(content, 5, 9, 1, 1, ring); Tile(content, 1, 24, 1, 1, divine);   // the last out of view
     if (!controller) { Put(root + 0x710, left); Put(root + 0x718, right); }
     // The Ritual window: the 13th child of the 80th child.
     P ritual = 0; for (int i = 2; i <= 80; ++i) ritual = Ui(root, 1000, 300, 700, 500, i == 80); P grid = 0; for (int i = 0; i <= 13; ++i) grid = Ui(ritual, 50, 100, 600, 300, i == 13);
     Tile(grid, 0, 0, 1, 1, divine); Tile(grid, 2, 0, 1, 1, ring);
+ 
+    // The hideout merchant's "Manage Shop" window, at a place nobody knows, and a picture of an item that is no cell.
+    if (argc > 1 && !std::strcmp(argv[1], "hideout")) {
+        const P manage = Ui(root, 100, 100, 960, 1300), inner = Ui(manage, 0, 200, 0, 0), cells = Ui(inner, 12, 0, 936, 936);
+        Tile(cells, 0, 0, 1, 1, divine); Tile(cells, 3, 1, 1, 1, ring); Tile(cells, 5, 2, 1, 1, head); Put<uint32_t>(left + 0x168, 0);
+        const P big = Ui(root, 1300, 50, 500, 700); Put(big + 0x4E0, Make(head));
+    }
 
     const P area = New(), server = New(), player = New(), bagList = New(0x300), wornList = New(0x300), hand = New(0x300);
     Put<uint8_t>(area + 0xD0, 79); Put(area + 0x5C8, server); PutVec(server + 0x48, std::vector<P>{ player });
@@ -120,7 +129,7 @@ int main(int argc, char** argv) {
     const P game = New(0x1000), world = New(), input = New(), details = New(), arearow = New(0x40), states = New(0x200);
     Put(game + 0x290, area); Put(game + 0x328, world); Put(game + 0x300, input); Put(game + 0x308, root); Put<uint8_t>(input + 0x290, controller);
     float m[16]{ 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 }; std::memcpy(reinterpret_cast<void*>(world + 0x98 + 0xF8), m, 64);
-    Put(world + 0x98, details); Put(details + 0xA8, arearow); Put(arearow, Wide(L"MapVaalCity")); Put(arearow + 8, Wide(L"Vaal City"));
+    Put(world + 0x98, details); Put(details + 0xA8, arearow); const bool home = argc > 1 && (!std::strcmp(argv[1], "hideout") || !std::strcmp(argv[1], "home")); Put(arearow, Wide(home ? L"HideoutFelled" : L"MapVaalCity")); Put(arearow + 8, Wide(home ? L"Felled Hideout" : L"Vaal City"));
     for (int i = 0; i < 13; ++i) Put(states + 0x50 + i * 16, i == 4 ? game : New(0x20));
     PutVec(states + 0x10, std::vector<P>{ game, 0 });
     g_states = states;

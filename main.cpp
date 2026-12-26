@@ -99,8 +99,8 @@ static void GiveItems(const Grid& g, PsdkInventoryItemVisitorFn cb, void* ud) {
     for (const Tile& t : g.tiles) {
         InventoryItemAbi i{};
         i.address = t.item.at;
-        i.slot_x = static_cast<int>((t.rect.x - g.rect.x) / cell + 0.5f); i.slot_y = static_cast<int>((t.rect.y - g.rect.y) / cell + 0.5f);
-        i.width = (std::max)(1, static_cast<int>(t.rect.w / cell + 0.5f)); i.height = (std::max)(1, static_cast<int>(t.rect.h / cell + 0.5f));
+        i.slot_x = static_cast<int>(std::lround(t.cell.x / cell)); i.slot_y = static_cast<int>(std::lround(t.cell.y / cell));
+        i.width = (std::max)(1, static_cast<int>(t.cell.w / cell + 0.5f)); i.height = (std::max)(1, static_cast<int>(t.cell.h / cell + 0.5f));
         i.stack_count = t.item.stack; i.rarity = t.item.rarity; i.item_level = t.item.level; i.required_level = t.item.required;
         i.is_identified = t.item.identified; i.is_corrupted = t.item.corrupted; i.is_currency = t.item.rarity < 0;
         i.path_addr = Keep(t.item.path); i.base_type_name_addr = Keep(t.item.base); i.unique_name_addr = Keep(t.item.unique);
@@ -109,7 +109,7 @@ static void GiveItems(const Grid& g, PsdkInventoryItemVisitorFn cb, void* ud) {
     }
 }
 static const char* NameOf(int id) {
-    switch (id) { case Game::kInventory: return "MainInventory1"; case Game::kStash: return "StashInventoryId"; case Game::kRitual: return "RitualShop"; case Game::kShop: return "NpcShop"; case Game::kBox: return "ItemContainer"; default: return ""; }
+    switch (id) { case Game::kInventory: return "MainInventory1"; case Game::kStash: return "StashInventoryId"; case Game::kRitual: return "RitualShop"; case Game::kShop: return "NpcShop"; case Game::kBox: return "ItemContainer"; case Game::kMerchant: return "MerchantTab"; default: return ""; }
 }
 static Game::Places g_places;   // where elements lie in this frame
 static int32_t ScreenRect(uintptr_t at, float* x, float* y, float* w, float* h) {
@@ -213,7 +213,7 @@ static HostAbi MakeHost(ID3D11Device* device) {
 
     h.inventory.get = [](int32_t id, InventoryAbi* o) { const auto seen = g_game.Look(); const Grid* g = GridById(*seen, id); *o = g ? GridOf(*g) : InventoryAbi{}; return static_cast<int32_t>(g != nullptr); };
     h.inventory.enumerate = [](PsdkInventoryVisitorFn cb, void* ud) {   // the shops are asked for by their number
-        for (const auto seen = g_game.Look(); const Grid& g : seen->grids) if (g.id != Game::kShop && g.id != Game::kBox) { const InventoryAbi a = GridOf(g); if (!cb(&a, ud)) return; }
+        for (const auto seen = g_game.Look(); const Grid& g : seen->grids) if (g.id != Game::kShop && g.id != Game::kBox && g.id != Game::kMerchant) { const InventoryAbi a = GridOf(g); if (!cb(&a, ud)) return; }
     };
     h.inventory.enumerate_items = [](int32_t id, PsdkInventoryItemVisitorFn cb, void* ud) { const auto seen = g_game.Look(); if (const Grid* g = GridById(*seen, id)) GiveItems(*g, cb, ud); };
     h.read_inventory_snapshot = [](int32_t id, InventoryAbi* o, uint64_t* stamp, uint64_t* area, PsdkInventoryItemVisitorFn cb, void* ud) {
@@ -702,7 +702,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     io.IniFilename = test ? nullptr : ini.c_str();
     io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
     wchar_t windows[MAX_PATH]{}; GetWindowsDirectoryW(windows, MAX_PATH);
-    if (const fs::path font = fs::path(windows) / "Fonts" / "segoeui.ttf"; fs::exists(font, ec)) io.Fonts->AddFontFromFileTTF(font.string().c_str(), 18.0f); else io.Fonts->AddFontDefault();
+    if (const fs::path font = fs::path(windows) / "Fonts" / "segoeui.ttf"; fs::exists(font, ec)) {
+        static constexpr ImWchar tilde[] = { '~', '~', 0 }, others[] = { 1, '~' - 1, '~' + 1, 0xFFFF, 0 };
+        const fs::path thick = fs::path(windows) / "Fonts" / "segoeuib.ttf";
+        ImFontConfig text; if (fs::exists(thick, ec)) text.GlyphExcludeRanges = tilde;
+        io.Fonts->AddFontFromFileTTF(font.string().c_str(), 18.0f, &text);
+        if (text.GlyphExcludeRanges) {   // "about": as small as prices are, the font's own looks like a dash
+            ImFontConfig how; how.MergeMode = true; how.GlyphExcludeRanges = others; how.GlyphOffset.y = -1;
+            io.Fonts->AddFontFromFileTTF(thick.string().c_str(), 26.0f, &how);
+        }
+    } else io.Fonts->AddFontDefault();
     static std::string icons;   // Font Awesome 6, which the plugins draw their signs with
     if (std::ifstream f(g_home / "data" / "icons.ttf", std::ios::binary); f) {
         icons.assign(std::istreambuf_iterator<char>(f), {});

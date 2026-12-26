@@ -40,7 +40,7 @@ struct Item {
     int level = 0, required = 0;          // 0 when not known (see Learner)
     bool corrupted = false, mirrored = false;
 };
-struct Tile { Item item; Rect rect; };
+struct Tile { Item item; Rect rect, cell; };   // cell: within its window, wherever that is scrolled to; the rect is empty when out of view
 struct Grid { int id = 0; Rect rect; std::vector<Tile> tiles; };
 struct Drop { uint32_t id = 0; Addr at = 0, inner = 0; float x = 0, y = 0, z = 0; };
 struct Monster { uint32_t id = 0; Addr at = 0; int rarity = 0; bool friendly = false; float x = 0, y = 0, z = 0; std::string path; };
@@ -105,7 +105,7 @@ private:
 
 class Game {
 public:
-    static constexpr int kInventory = 1, kStash = 27, kRitual = 10001, kShop = 10003, kBox = 10004;
+    static constexpr int kInventory = 1, kStash = 27, kRitual = 10001, kShop = 10003, kBox = 10004, kMerchant = 10100;
 
     struct Session { Memory mem; Addr states = 0, counter = 0, cull = 0; };
     using Ses = std::shared_ptr<const Session>;
@@ -363,6 +363,20 @@ public:
                 if (const Addr panel = m.Ptr(f.ui + o[name]); panel && VisibleAll(m, panel)) { seen->stash |= id == kStash; Panel(m, f, panel, id, owners, grids, seen->nodes, 8000); }
             for (const auto& [name, id] : { std::pair{ "path_ritual", kRitual }, { "path_shop", kShop } }) if (const Addr grid = Follow(m, f.ui, name)) Panel(m, f, grid, id, owners, grids, seen->nodes, 2000);
         }
+        // The hideout merchant's window has no known place: whatever else is open there and shows items. What lies in the
+        // windows above, or is carried or worn, is not looked at twice.
+        if (f.controller != 1 && (f.town || f.hideout)) {
+            const Addr left = m.Ptr(f.ui + o["root_left"]), right = m.Ptr(f.ui + o["root_right"]);
+            const auto child = [&](const char* name) { const auto it = o.path.find(name); return it == o.path.end() || it->second.empty() ? -1 : it->second[0]; };
+            const int ritual = child("path_ritual"), shop = child("path_shop");
+            const auto kids = Children(m, f.ui);
+            std::map<int, Grid> other;
+            int looked = 0;
+            for (int i = 0; i < static_cast<int>(kids.size()) && looked < 6000; ++i)
+                if (kids[i] != left && kids[i] != right && i != ritual && i != shop && Sane(kids[i]) && Ui(m, kids[i]).Visible()) Panel(m, f, kids[i], kMerchant, owners, other, looked, 3000, true);
+            seen->nodes += looked;
+            if (const auto it = other.find(kMerchant); it != other.end()) grids[kMerchant] = std::move(it->second);
+        }
         for (auto& [id, g] : grids) if (!g.tiles.empty()) seen->grids.push_back(std::move(g));
         Carried(m, f, *seen);
         Entities(m, f, *seen);
@@ -457,11 +471,12 @@ private:
         return { kids[1], std::clamp((t->y - h->y) / (h->h - t->h), 0.0f, 1.0f) * (c->h - h->h), h->y, h->Bottom() };
     }
     // The item tiles below an element, visible ones only.
-    void Panel(const Memory& m, const Frame& f, Addr root, int id, const std::unordered_map<Addr, int>& owners, std::map<int, Grid>& grids, int& nodes, int most) const {
+    void Panel(const Memory& m, const Frame& f, Addr root, int id, const std::unordered_map<Addr, int>& owners, std::map<int, Grid>& grids, int& nodes, int most, bool any = false) const {
         struct Step { Addr at, parent; Scroll scroll; };
         Places places;
-        const auto frame = Where(m, f, root, places);
+        auto frame = Where(m, f, root, places);
         if (!frame) return;
+        if (any) frame = Rect{ 0, 0, static_cast<float>(f.width), static_cast<float>(f.height) };   // of an unknown window only what is in it counts
         std::vector<Step> queue{ { root, 0, {} } };
         std::unordered_set<Addr> been, items;
         for (size_t i = 0; i < queue.size() && static_cast<int>(been.size()) < most; ++i) {
@@ -478,18 +493,23 @@ private:
             // Some tabs keep the item on a small child of the cell.
             if (const auto up = step.parent ? Where(m, f, step.parent, places) : std::nullopt)
                 if (up->w >= 20 && up->h >= 20 && ((up->w <= 160 * f.height / 1080 && up->h <= 256 * f.height / 1080) || (up->w <= 256 * f.height / 1080 && up->h <= 160 * f.height / 1080))) r = *up;
+            const Rect cell{ r.x - frame->x, r.y - frame->y, r.w, r.h };
+            if (any && (r.w > f.height / 4.0f || r.h > f.height / 3.0f)) continue;   // a picture, not a cell
             r.y -= step.scroll.shift;
             const float cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-            if (r.w < 8 || r.h < 8 || cx < frame->x || cx > frame->Right() || cy < (std::max)(frame->y, step.scroll.content ? step.scroll.top : 0.0f) || cy > (step.scroll.content ? step.scroll.bottom : frame->Bottom())) continue;
+            if (r.w < 8 || r.h < 8 || cx < frame->x || cx > frame->Right()) continue;
+            const bool seen = cy >= (std::max)(frame->y, step.scroll.content ? step.scroll.top : 0.0f) && cy <= (step.scroll.content ? step.scroll.bottom : frame->Bottom());
+            if (!seen && !step.scroll.content) continue;
             const auto item = Read(m, at);
             if (!item) continue;
             items.insert(at);
             const auto own = owners.find(at);
             Grid& g = grids[own != owners.end() && own->second <= 26 ? own->second : id];
             g.id = own != owners.end() && own->second <= 26 ? own->second : id;
-            if (g.tiles.empty()) g.rect = r;
+            if (!seen) { g.tiles.push_back({ *item, {}, cell }); continue; }
+            if (g.rect.w <= 0) g.rect = r;
             else { const float right = (std::max)(g.rect.Right(), r.Right()), bottom = (std::max)(g.rect.Bottom(), r.Bottom()); g.rect.x = (std::min)(g.rect.x, r.x); g.rect.y = (std::min)(g.rect.y, r.y); g.rect.w = right - g.rect.x; g.rect.h = bottom - g.rect.y; }
-            g.tiles.push_back({ *item, r });
+            g.tiles.push_back({ *item, r, cell });
         }
         nodes += static_cast<int>(been.size());
     }

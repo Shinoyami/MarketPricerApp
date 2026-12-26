@@ -1,6 +1,6 @@
 # Market Pricer
 
-Prices for Path of Exile 2 items, drawn over the game: inventory, stash, Ritual window and the ground. One program, nothing to install. It is the standalone version of the [Market Pricer plugin](https://github.com/Shinoyami/MarketPricer).
+Prices for Path of Exile 2 items, drawn over the game: inventory, stash, your merchant tabs, Ritual window and the ground. One program, nothing to install. It is the standalone version of the [Market Pricer plugin](https://github.com/Shinoyami/MarketPricer).
 
 **[Download MarketPricer.exe](https://github.com/Shinoyami/MarketPricerApp/releases/latest/download/MarketPricer.exe)** (Windows 10 or 11)
 
@@ -13,7 +13,7 @@ Prices for Path of Exile 2 items, drawn over the game: inventory, stash, Ritual 
 3. **Shift+F8** opens and closes the window. So does the icon next to the clock.
 4. Once: hover at least three items with different item levels, one of them corrupted, and press Ctrl+C on each. Until then white items are not searched, and other items are searched without their item level.
 
-Currency and most uniques are priced at once from poe.ninja. Everything else is searched on the trade site, one item at a time.
+Currency and most uniques are priced at once from poe.ninja. The currency pictures come from the game's own server, once. Everything else is searched on the trade site, one item at a time.
 
 Settings are kept in `%LOCALAPPDATA%\Market Pricer`.
 
@@ -23,7 +23,7 @@ The program looks for a new version here on GitHub and puts it in place while th
 
 ## Not there yet
 
-- The Runeshape stations on the map, and currency pictures.
+- The Runeshape stations on the map.
 - With a controller, the inventory, the stash and the shops can count as one window.
 
 ## Build
