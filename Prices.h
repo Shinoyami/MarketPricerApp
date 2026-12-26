@@ -132,7 +132,7 @@ private:
                 { "Abyss", "abyss" }, { "Breach", "breach" }, { "Delirium", "delirium" }, { "Expedition", "expedition" }, { "Ultimatum", "ultimatum" }, { "UncutGems", "uncutgems" },
                 { "Forgemarks", "currency" }, { "Verisium", "currency" }, { "LineageSupportGems", "gems" }, { "SoulCores", "ultimatum" },
                 { "UniqueArmours", "armour" }, { "UniqueAccessories", "accessory" }, { "UniqueCharms", "flask" }, { "UniqueWeapons", "weapon" },
-                { "UniqueJewels", "jewel" }, { "UniqueFlasks", "flask" }, { "UniqueTablets", "map" } };
+                { "UniqueJewels", "jewel" }, { "UniqueFlasks", "flask" }, { "UniqueTablets", "map" }, { "UniqueSanctumRelics", "sanctum" } };
             Map prices; double divine = 0, exalted = 0; int missed = 0;
             for (const auto& [type, category] : lists) {
                 const bool unique = std::string_view(type).starts_with("Unique");
