@@ -1,0 +1,510 @@
+art/2ditems/amulets/uniques/astramentis	Astramentis
+art/2ditems/amulets/uniques/beaconofazis	Beacon of Azis
+art/2ditems/amulets/uniques/bonemeld	Bonemeld
+art/2ditems/amulets/uniques/carnageheart	Carnage Heart
+art/2ditems/amulets/uniques/chainsofadherence	Immaculate Adherence
+art/2ditems/amulets/uniques/choirofthestorm	Choir of the Storm
+art/2ditems/amulets/uniques/defianceofdestiny	Defiance of Destiny
+art/2ditems/amulets/uniques/deliriumamulet	Strugglescream
+art/2ditems/amulets/uniques/dreadroar	Dreadroar
+art/2ditems/amulets/uniques/eyeofchayula	Eye of Chayula
+art/2ditems/amulets/uniques/fellflight	Fellflight
+art/2ditems/amulets/uniques/fireflower	Fireflower
+art/2ditems/amulets/uniques/fixationofyix	Fixation of Yix
+art/2ditems/amulets/uniques/hinekorasfarsight	Hinekora's Will
+art/2ditems/amulets/uniques/hinekorassight	Hinekora's Sight
+art/2ditems/amulets/uniques/idolofuldurn	Idol of Uldurn
+art/2ditems/amulets/uniques/igniferis	Igniferis
+art/2ditems/amulets/uniques/liguriumtalisman	Ligurium Talisman
+art/2ditems/amulets/uniques/nattblom	Eventide Petals
+art/2ditems/amulets/uniques/nighthowl	Nighthowl
+art/2ditems/amulets/uniques/reinsofthelord	Reins of the Lord
+art/2ditems/amulets/uniques/reveredresin	Revered Resin
+art/2ditems/amulets/uniques/rondeloffragility	Rondel of Fragility
+art/2ditems/amulets/uniques/stoneoflazhwar	Stone of Lazhwar
+art/2ditems/amulets/uniques/surefootedsigil	Surefooted Sigil
+art/2ditems/amulets/uniques/theanvil	The Anvil
+art/2ditems/amulets/uniques/theeverlastinggaze	The Everlasting Gaze
+art/2ditems/amulets/uniques/thepandemonius	The Pandemonius
+art/2ditems/amulets/uniques/theserpentsegg	Serpent's Egg
+art/2ditems/amulets/uniques/ungilsharmony	Ungil's Harmony
+art/2ditems/amulets/uniques/vilecommunion	Vile Communion
+art/2ditems/amulets/uniques/xophsblood	Xoph's Blood
+art/2ditems/amulets/uniques/yokeofsuffering	Yoke of Suffering
+art/2ditems/armours/bodyarmours/uniques/apronofemiran	Apron of Emiran
+art/2ditems/armours/bodyarmours/uniques/ashrend	Ashrend
+art/2ditems/armours/bodyarmours/uniques/atzirissplendour	Atziri's Splendour
+art/2ditems/armours/bodyarmours/uniques/bellyofthebeast	Belly of the Beast
+art/2ditems/armours/bodyarmours/uniques/blackbraid	Blackbraid
+art/2ditems/armours/bodyarmours/uniques/bramblejack	Bramblejack
+art/2ditems/armours/bodyarmours/uniques/brassdome	The Brass Dome
+art/2ditems/armours/bodyarmours/uniques/briskwrap	Briskwrap
+art/2ditems/armours/bodyarmours/uniques/bristleboar	Bristleboar
+art/2ditems/armours/bodyarmours/uniques/cloakofdefiance	Cloak of Defiance
+art/2ditems/armours/bodyarmours/uniques/cloakofflame	Cloak of Flame
+art/2ditems/armours/bodyarmours/uniques/coatofred	Coat of Red
+art/2ditems/armours/bodyarmours/uniques/cospriswill	Cospri's Will
+art/2ditems/armours/bodyarmours/uniques/coutureofcrimson	Couture of Crimson
+art/2ditems/armours/bodyarmours/uniques/daressosdefiance	Daresso's Defiance
+art/2ditems/armours/bodyarmours/uniques/darkwoodperianth	Bitterbloom
+art/2ditems/armours/bodyarmours/uniques/doryanisprototype	Doryani's Prototype
+art/2ditems/armours/bodyarmours/uniques/dustbloom	Dustbloom
+art/2ditems/armours/bodyarmours/uniques/edyrnstusks	Edyrn's Tusks
+art/2ditems/armours/bodyarmours/uniques/endurfaedyr	The Unleashed
+art/2ditems/armours/bodyarmours/uniques/enfoldingdawn	Enfolding Dawn
+art/2ditems/armours/bodyarmours/uniques/fallenformation	The Fallen Formation
+art/2ditems/armours/bodyarmours/uniques/foxform	Foxshade
+art/2ditems/armours/bodyarmours/uniques/gatheringgloom	Gloomform
+art/2ditems/armours/bodyarmours/uniques/geofrissanctuary	Geofri's Sanctuary
+art/2ditems/armours/bodyarmours/uniques/ghostwrithe	Ghostwrithe
+art/2ditems/armours/bodyarmours/uniques/gloamgown	Gloamgown
+art/2ditems/armours/bodyarmours/uniques/greedsembrace	Greed's Embrace
+art/2ditems/armours/bodyarmours/uniques/huskofdreams	Reverie
+art/2ditems/armours/bodyarmours/uniques/hyrrisire	Hyrri's Ire
+art/2ditems/armours/bodyarmours/uniques/icetomb	Icetomb
+art/2ditems/armours/bodyarmours/uniques/irongrasp	Irongrasp
+art/2ditems/armours/bodyarmours/uniques/kaomsheart	Kaom's Heart
+art/2ditems/armours/bodyarmours/uniques/kingsguard	The Biting Gale
+art/2ditems/armours/bodyarmours/uniques/lightningcoil	Lightning Coil
+art/2ditems/armours/bodyarmours/uniques/loreweave	Loreweave
+art/2ditems/armours/bodyarmours/uniques/moriorinvictus_m	Morior Invictus
+art/2ditems/armours/bodyarmours/uniques/mutablestar	The Mutable Star
+art/2ditems/armours/bodyarmours/uniques/mutewindsail	Sierran Inheritance
+art/2ditems/armours/bodyarmours/uniques/necromantle	Necromantle
+art/2ditems/armours/bodyarmours/uniques/pariahsembrace	Pariah's Embrace
+art/2ditems/armours/bodyarmours/uniques/perfidy	Perfidy
+art/2ditems/armours/bodyarmours/uniques/pilgrimsimage	Temporalis
+art/2ditems/armours/bodyarmours/uniques/pragmatism	Pragmatism
+art/2ditems/armours/bodyarmours/uniques/prayersforrain	Prayers for Rain
+art/2ditems/armours/bodyarmours/uniques/quatlsmolt	Quatl's Molt
+art/2ditems/armours/bodyarmours/uniques/queenoftheforest	Queen of the Forest
+art/2ditems/armours/bodyarmours/uniques/redflareconduit	Redflare Conduit
+art/2ditems/armours/bodyarmours/uniques/sacrosanctum	Sacrosanctum
+art/2ditems/armours/bodyarmours/uniques/sandsofsilk	Sands of Silk
+art/2ditems/armours/bodyarmours/uniques/silksofveneration	Silks of Veneration
+art/2ditems/armours/bodyarmours/uniques/skinoftheloyal	Skin of the Loyal
+art/2ditems/armours/bodyarmours/uniques/sorrowshroud	Sorrowshroud
+art/2ditems/armours/bodyarmours/uniques/soulmantle	Soul Mantle
+art/2ditems/armours/bodyarmours/uniques/tabularasa	Tabula Rasa
+art/2ditems/armours/bodyarmours/uniques/tetzlapokalsdesire	Tetzlapokal's Desire
+art/2ditems/armours/bodyarmours/uniques/the auspex	The Auspex
+art/2ditems/armours/bodyarmours/uniques/theancientorder	Forgotten Warden
+art/2ditems/armours/bodyarmours/uniques/thebarrowdweller	The Barrow Dweller
+art/2ditems/armours/bodyarmours/uniques/theblackdoubt	The Black Doubt
+art/2ditems/armours/bodyarmours/uniques/thecomingcalamity	The Coming Calamity
+art/2ditems/armours/bodyarmours/uniques/thecovenant	The Covenant
+art/2ditems/armours/bodyarmours/uniques/thedancingmirage	Vow of Naoma
+art/2ditems/armours/bodyarmours/uniques/theleviathan	The Leviathan
+art/2ditems/armours/bodyarmours/uniques/theratcage	The Rat Cage
+art/2ditems/armours/bodyarmours/uniques/theroadwarrior	The Road Warrior
+art/2ditems/armours/bodyarmours/uniques/thesunkenvessel	The Sunken Vessel
+art/2ditems/armours/bodyarmours/uniques/thewanderer	The Wanderer
+art/2ditems/armours/bodyarmours/uniques/titanrotcataphract	Titanrot Cataphract
+art/2ditems/armours/bodyarmours/uniques/unfalteringfaith	Decree of Loyalty
+art/2ditems/armours/bodyarmours/uniques/vismortis	Vis Mortis
+art/2ditems/armours/bodyarmours/uniques/vollsprotector	Voll's Protector
+art/2ditems/armours/bodyarmours/uniques/wanderingreliquary	Wandering Reliquary
+art/2ditems/armours/bodyarmours/uniques/waveshaper	Waveshaper
+art/2ditems/armours/bodyarmours/uniques/widowsreign	Widow's Reign
+art/2ditems/armours/bodyarmours/uniques/yrielsfostering	Yriel's Fostering
+art/2ditems/armours/bodyarmours/uniques/zerphisserape	Zerphi's Serape
+art/2ditems/armours/boots/uniques/abaeterno	Ab Aeterno
+art/2ditems/armours/boots/uniques/atzirisstep	Atziri's Step
+art/2ditems/armours/boots/uniques/batedpace	Luminous Pace
+art/2ditems/armours/boots/uniques/birthoffury	Birth of Fury
+art/2ditems/armours/boots/uniques/bonesofullr	Bones of Ullr
+art/2ditems/armours/boots/uniques/boundlessauthority	Decree of Flight
+art/2ditems/armours/boots/uniques/briarpatch	Briarpatch
+art/2ditems/armours/boots/uniques/bushwack	Bushwhack
+art/2ditems/armours/boots/uniques/chainsofdeshret	Beetlebite
+art/2ditems/armours/boots/uniques/corpsewade	Corpsewade
+art/2ditems/armours/boots/uniques/darkrayvectors	Darkray Vectors
+art/2ditems/armours/boots/uniques/duskblight	Duskblight
+art/2ditems/armours/boots/uniques/gamblesprint	Gamblesprint
+art/2ditems/armours/boots/uniques/ghostmarch	Ghostmarch
+art/2ditems/armours/boots/uniques/kaomsroots	Kaom's Roots
+art/2ditems/armours/boots/uniques/knighterrant	The Knight-errant
+art/2ditems/armours/boots/uniques/legionstride	Legionstride
+art/2ditems/armours/boots/uniques/obernsbastion	Obern's Bastion
+art/2ditems/armours/boots/uniques/powertread	Powertread
+art/2ditems/armours/boots/uniques/sevenleaguestep	Seven-League Step
+art/2ditems/armours/boots/uniques/shadowstep	Nightwalker
+art/2ditems/armours/boots/uniques/shankgonne	Shankgonne
+art/2ditems/armours/boots/uniques/theinfinitepursuit	The Infinite Pursuit
+art/2ditems/armours/boots/uniques/thunderoussilence	Thunderstep
+art/2ditems/armours/boots/uniques/torchoakstep	Torchoak Step
+art/2ditems/armours/boots/uniques/trampletoe	Trampletoe
+art/2ditems/armours/boots/uniques/wakeofdestruction	Wake of Destruction
+art/2ditems/armours/boots/uniques/wanderlust	Wanderlust
+art/2ditems/armours/boots/uniques/windscream	Windscream
+art/2ditems/armours/boots/uniques/wondertrap	Wondertrap
+art/2ditems/armours/gloves/basetypes/glovesstr07	Caged Mammoth
+art/2ditems/armours/gloves/uniques/aerisvaneswings	Pledge of Absolution
+art/2ditems/armours/gloves/uniques/atzirisacuity	Atziri's Acuity
+art/2ditems/armours/gloves/uniques/aurseize	Aurseize
+art/2ditems/armours/gloves/uniques/blessedbonds	Blessed Bonds
+art/2ditems/armours/gloves/uniques/candlemaker	Candlemaker
+art/2ditems/armours/gloves/uniques/chokingmists	Horror's Flight
+art/2ditems/armours/gloves/uniques/deatharticulated	Death Articulated
+art/2ditems/armours/gloves/uniques/deathblow	Deathblow
+art/2ditems/armours/gloves/uniques/demonstitcher	Demon Stitcher
+art/2ditems/armours/gloves/uniques/dreadfist	Dreadfist
+art/2ditems/armours/gloves/uniques/empiresgrasp	Empire's Grasp
+art/2ditems/armours/gloves/uniques/enrapthands	Doedre's Tenure
+art/2ditems/armours/gloves/uniques/essentiasanguis	Essentia Sanguis
+art/2ditems/armours/gloves/uniques/facebreaker	Facebreaker
+art/2ditems/armours/gloves/uniques/garukscurrent	Kitoko's Current
+art/2ditems/armours/gloves/uniques/gravebind	Gravebind
+art/2ditems/armours/gloves/uniques/gripofwinter	Grip of Winter
+art/2ditems/armours/gloves/uniques/handofthelords	Dreamer's Benediction
+art/2ditems/armours/gloves/uniques/handofwisdomandaction	Hand of Wisdom and Action
+art/2ditems/armours/gloves/uniques/hateforge	Hateforge
+art/2ditems/armours/gloves/uniques/idlehands	Idle Hands
+art/2ditems/armours/gloves/uniques/jarngreipr	Jarngreipr
+art/2ditems/armours/gloves/uniques/killjoy	Killjoy
+art/2ditems/armours/gloves/uniques/leopoldsapplause	Leopold's Applause
+art/2ditems/armours/gloves/uniques/lochtonialcaress	Lochtonial Caress
+art/2ditems/armours/gloves/uniques/maligarosvirtuosity	Maligaro's Virtuosity
+art/2ditems/armours/gloves/uniques/nightscale	Nightscale
+art/2ditems/armours/gloves/uniques/northpaw	Northpaw
+art/2ditems/armours/gloves/uniques/paintersservant	Painter's Servant
+art/2ditems/armours/gloves/uniques/plaguefinger	Plaguefinger
+art/2ditems/armours/gloves/uniques/prisonersmanacles	The Prisoner's Manacles
+art/2ditems/armours/gloves/uniques/shacklesofthewretched	Shackles of the Wretched
+art/2ditems/armours/gloves/uniques/sineaequo	Sine Aequo
+art/2ditems/armours/gloves/uniques/snakebite	Snakebite
+art/2ditems/armours/gloves/uniques/sunconstrictor	Blueflame Bracers
+art/2ditems/armours/gloves/uniques/thecelestialbrace	The Celestial Brace
+art/2ditems/armours/gloves/uniques/thunderfist	Thunderfist
+art/2ditems/armours/gloves/uniques/treefingers	Treefingers
+art/2ditems/armours/gloves/uniques/valakosvice	Valako's Vice
+art/2ditems/armours/helmets/uniques/abyssus	Abyssus
+art/2ditems/armours/helmets/uniques/alphashowl	Alpha's Howl
+art/2ditems/armours/helmets/uniques/assailum	Assailum
+art/2ditems/armours/helmets/uniques/atzirisdisdain	Atziri's Disdain
+art/2ditems/armours/helmets/uniques/balefultemperance	Atsak's Sight
+art/2ditems/armours/helmets/uniques/blacksuncrest	Black Sun Crest
+art/2ditems/armours/helmets/uniques/bloodprice	Blood Price
+art/2ditems/armours/helmets/uniques/bringerofrain	The Bringer of Rain
+art/2ditems/armours/helmets/uniques/bronzebeard	Bronzebeard
+art/2ditems/armours/helmets/uniques/constrictingcommand	Constricting Command
+art/2ditems/armours/helmets/uniques/cornathaum	Cornathaum
+art/2ditems/armours/helmets/uniques/coronaoftheredsun	Corona of the Red Sun
+art/2ditems/armours/helmets/uniques/crownofeyes	Crown of Eyes
+art/2ditems/armours/helmets/uniques/crownofthepaleking	Crown of the Pale King
+art/2ditems/armours/helmets/uniques/crownofthevictor	Crown of the Victor
+art/2ditems/armours/helmets/uniques/crownofthewendigo	Vestige of Darkness
+art/2ditems/armours/helmets/uniques/crownofthorns	Crown of Thorns
+art/2ditems/armours/helmets/uniques/deidbell	Deidbell
+art/2ditems/armours/helmets/uniques/devotionhelm	The Honoured Dead
+art/2ditems/armours/helmets/uniques/devouringdiadem	The Devouring Diadem
+art/2ditems/armours/helmets/uniques/elevore	Elevore
+art/2ditems/armours/helmets/uniques/ezomytepeak	Ezomyte Peak
+art/2ditems/armours/helmets/uniques/fidelio	Fidelio
+art/2ditems/armours/helmets/uniques/forbiddengaze	Forbidden Gaze
+art/2ditems/armours/helmets/uniques/glimpseofchaos	Glimpse of Chaos
+art/2ditems/armours/helmets/uniques/goldrim	Goldrim
+art/2ditems/armours/helmets/uniques/greymake	Greymake
+art/2ditems/armours/helmets/uniques/grimrotcoif	Erian's Cobble
+art/2ditems/armours/helmets/uniques/heatshiver	Heatshiver
+art/2ditems/armours/helmets/uniques/hornsofbrynden	Horns of Brynden
+art/2ditems/armours/helmets/uniques/indigon	Indigon
+art/2ditems/armours/helmets/uniques/innsmouth	Innsmouth
+art/2ditems/armours/helmets/uniques/ironride	Ironride
+art/2ditems/armours/helmets/uniques/keeperofthearc	Keeper of the Arc
+art/2ditems/armours/helmets/uniques/leercast	Leer Cast
+art/2ditems/armours/helmets/uniques/maskofthehollow	The Hollow Mask
+art/2ditems/armours/helmets/uniques/maskofthestitcheddemon	Mask of the Stitched Demon
+art/2ditems/armours/helmets/uniques/mindofthecouncil	Mind of the Council
+art/2ditems/armours/helmets/uniques/myrisuxor	Myris Uxor
+art/2ditems/armours/helmets/uniques/phantomblood	Mask of the Sanguimancer
+art/2ditems/armours/helmets/uniques/radiantgrief	Radiant Grief
+art/2ditems/armours/helmets/uniques/sandstormvisage	Sandstorm Visage
+art/2ditems/armours/helmets/uniques/scoldsbridle	Scold's Bridle
+art/2ditems/armours/helmets/uniques/sightlessconviction	Decree of Acuity
+art/2ditems/armours/helmets/uniques/solusipse	Solus Ipse
+art/2ditems/armours/helmets/uniques/starkonjashead	Starkonja's Head
+art/2ditems/armours/helmets/uniques/theblackcrest	The Black Insignia
+art/2ditems/armours/helmets/uniques/thedeepesttower	The Deepest Tower
+art/2ditems/armours/helmets/uniques/thehallowedmonarch	The Hallowed Monarch
+art/2ditems/armours/helmets/uniques/thesmilingknight	The Smiling Knight
+art/2ditems/armours/helmets/uniques/thethreedragons	The Three Dragons
+art/2ditems/armours/helmets/uniques/thevertex	The Vertex
+art/2ditems/armours/helmets/uniques/thevileknight	The Vile Knight
+art/2ditems/armours/helmets/uniques/thrillsteel	Thrillsteel
+art/2ditems/armours/helmets/uniques/veilofthenight	Veil of the Night
+art/2ditems/armours/helmets/uniques/visageofayah	Visage of Ayah
+art/2ditems/armours/helmets/uniques/wingsofcaelyn	Wings of Caelyn
+art/2ditems/belts/uniques/belmundsbandolier	Belmund's Bandolier
+art/2ditems/belts/uniques/birthrightbuckle	Birthright Buckle
+art/2ditems/belts/uniques/byrnabas	Byrnabas
+art/2ditems/belts/uniques/catoninetails	Cat O' Nine Tails
+art/2ditems/belts/uniques/cowardslegacy	Coward's Legacy
+art/2ditems/belts/uniques/darknessenthroned	Darkness Enthroned
+art/2ditems/belts/uniques/gnashingsash	The Gnashing Sash
+art/2ditems/belts/uniques/goregirdle	Goregirdle
+art/2ditems/belts/uniques/headhunter	Headhunter
+art/2ditems/belts/uniques/infernoclasp	Molten Tenet
+art/2ditems/belts/uniques/keelhaul	Keelhaul
+art/2ditems/belts/uniques/mageblood	Mageblood
+art/2ditems/belts/uniques/meginordsgirdle	Meginord's Girdle
+art/2ditems/belts/uniques/midnightbraid	Midnight Braid
+art/2ditems/belts/uniques/ryslathascoil	Ryslatha's Coil
+art/2ditems/belts/uniques/shavronnessatchel	Shavronne's Satchel
+art/2ditems/belts/uniques/siegebreaker	Siegebreaker
+art/2ditems/belts/uniques/soleraisradiance	Solerai's Radiance
+art/2ditems/belts/uniques/soultether	Soul Tether
+art/2ditems/belts/uniques/twinclasp	Bijouborne
+art/2ditems/belts/uniques/umbilicusimmortalis	Umbilicus Immortalis
+art/2ditems/belts/uniques/waistgate	Waistgate
+art/2ditems/belts/uniques/widowmaker	Ingenuity
+art/2ditems/belts/uniques/zerphisgenesis	Zerphi's Genesis
+art/2ditems/charms/uniques/antidoteuniquecharm	Arakaali's Gift
+art/2ditems/charms/uniques/chaosuniquecharm	Forsaken Bangle
+art/2ditems/charms/uniques/dousinguniquecharm	Beira's Anguish
+art/2ditems/charms/uniques/goldenuniquecharm	Rite of Passage
+art/2ditems/charms/uniques/groundinguniquecharm	The Black Cat
+art/2ditems/charms/uniques/rubyuniquecharm	Ngamahu's Chosen
+art/2ditems/charms/uniques/sapphireuniquecharm	Breath of the Mountains
+art/2ditems/charms/uniques/silveruniquecharm	The Fall of the Axe
+art/2ditems/charms/uniques/staunchinguniquecharm	Sanguis Heroum
+art/2ditems/charms/uniques/stoneuniquecharm	For Utopia
+art/2ditems/charms/uniques/thawinguniquecharm	Nascent Hope
+art/2ditems/charms/uniques/topazuniquecharm	Valako's Roar
+art/2ditems/flasks/uniques/bloodofthekarui	Blood of the Warrior
+art/2ditems/flasks/uniques/cradleofblood	Cradle of Blood
+art/2ditems/flasks/uniques/laviangasspirit	Lavianga's Spirits
+art/2ditems/flasks/uniques/meltingmaelstrom	Melting Maelstrom
+art/2ditems/flasks/uniques/olrothsresolve	Olroth's Resolve
+art/2ditems/flasks/uniques/transcendantthirst	Opportunity
+art/2ditems/flasks/uniques/uhtredslegacy	Uhtred's Chalice
+art/2ditems/jewels/breachjewel	Controlled Metamorphosis
+art/2ditems/jewels/deliriumjewel	Megalomaniac
+art/2ditems/jewels/expeditionjewel	Heroic Tragedy
+art/2ditems/jewels/ritualjewel	From Nothing
+art/2ditems/jewels/sanctumjewel	Against the Darkness
+art/2ditems/jewels/trialmasterjewel	The Adorned
+art/2ditems/jewels/uniques/apostatesheart	Heart of the Well
+art/2ditems/jewels/uniques/conquerorsdemand	Pale Sovereign's Demand
+art/2ditems/jewels/uniques/grandspectrum_emerald	Grand Spectrum
+art/2ditems/jewels/uniques/grandspectrum_ruby	Grand Spectrum
+art/2ditems/jewels/uniques/grandspectrum_sapphire	Grand Spectrum
+art/2ditems/jewels/uniques/prismofbelief	Prism of Belief
+art/2ditems/jewels/uniques/splitpersonality	Split Personality
+art/2ditems/jewels/uniques/undyinghatred	Undying Hate
+art/2ditems/jewels/uniques/vivisection	Flesh Crucible
+art/2ditems/jewels/uniques/voices	Voices
+art/2ditems/offhand/foci/uniques/apepssupremacy	Apep's Supremacy
+art/2ditems/offhand/foci/uniques/carrioncall	Carrion Call
+art/2ditems/offhand/foci/uniques/deathrattle	Deathrattle
+art/2ditems/offhand/foci/uniques/effigyofcruelty	Effigy of Cruelty
+art/2ditems/offhand/foci/uniques/eternalspark	The Eternal Spark
+art/2ditems/offhand/foci/uniques/rathpithglobe	Rathpith Globe
+art/2ditems/offhand/foci/uniques/threadedlight	Threaded Light
+art/2ditems/offhand/foci/uniques/tonesoffate	Serpent's Lesson
+art/2ditems/offhand/shields/uniques/aegisaurora	Aegis Aurora
+art/2ditems/offhand/shields/uniques/alkemeira	Alkem Eira
+art/2ditems/offhand/shields/uniques/arvilswheel	Arvil's Wheel
+art/2ditems/offhand/shields/uniques/bloodbarrier	Bloodbarrier
+art/2ditems/offhand/shields/uniques/calgyrasarc	Calgyra's Arc
+art/2ditems/offhand/shields/uniques/chernobogspillar	Chernobog's Pillar
+art/2ditems/offhand/shields/uniques/crestofardura	Crest of Ardura
+art/2ditems/offhand/shields/uniques/dionadair	Dionadair
+art/2ditems/offhand/shields/uniques/doomgate	Doomgate
+art/2ditems/offhand/shields/uniques/dunkelhalt	Dunkelhalt
+art/2ditems/offhand/shields/uniques/featheredfortress	Feathered Fortress
+art/2ditems/offhand/shields/uniques/kaltenhalt	Kaltenhalt
+art/2ditems/offhand/shields/uniques/lycosa	Lycosidae
+art/2ditems/offhand/shields/uniques/mageguard	Stalwart Ode
+art/2ditems/offhand/shields/uniques/mahuxotlsmachination	Mahuxotl's Machination
+art/2ditems/offhand/shields/uniques/meritofservice	Merit of Service
+art/2ditems/offhand/shields/uniques/nocturne	Nocturne
+art/2ditems/offhand/shields/uniques/oaksworn	Oaksworn
+art/2ditems/offhand/shields/uniques/prismguardian	Prism Guardian
+art/2ditems/offhand/shields/uniques/redbladebanner	Redblade Banner
+art/2ditems/offhand/shields/uniques/risenphoenix	Rise of the Phoenix
+art/2ditems/offhand/shields/uniques/rondeldeezo	Rondel de Ezo
+art/2ditems/offhand/shields/uniques/saffelsframe	Saffell's Frame
+art/2ditems/offhand/shields/uniques/silverthorne	Silverthorne
+art/2ditems/offhand/shields/uniques/sunsplinter	Sunsplinter
+art/2ditems/offhand/shields/uniques/svalinn	Svalinn
+art/2ditems/offhand/shields/uniques/thesurrender	The Surrender
+art/2ditems/offhand/shields/uniques/thewailingwall	The Wailing Wall
+art/2ditems/offhand/shields/uniques/tulshield	Nightfall
+art/2ditems/offhand/shields/uniques/vindromyr	Eyes of the Runefather
+art/2ditems/offhand/shields/uniques/windowtoparadise	Window to Paradise
+art/2ditems/offhand/shields/uniques/wulfsbane	Wulfsbane
+art/2ditems/offhand/talismans/uniques/amormandragora	Amor Mandragora
+art/2ditems/offhand/talismans/uniques/crimsonchrysalis	Spiteful Floret
+art/2ditems/offhand/talismans/uniques/handoftheclan	Hysseg's Claw
+art/2ditems/offhand/talismans/uniques/tawhoasdominion	Surge of the Tide
+art/2ditems/offhand/talismans/uniques/theskinthief	The Flesh Poppet
+art/2ditems/offhand/talismans/uniques/vaalwolftalisman	Zalatl's Ire
+art/2ditems/offhand/talismans/uniques/vesselofwrath	Fury of the King
+art/2ditems/quivers/uniques/asphyxiaswrath	Asphyxia's Wrath
+art/2ditems/quivers/uniques/blackgleam	Blackgleam
+art/2ditems/quivers/uniques/breachquiver	Beyond Reach
+art/2ditems/quivers/uniques/drillneck	Drillneck
+art/2ditems/quivers/uniques/murkshaft	Murkshaft
+art/2ditems/quivers/uniques/perandusturnstile	Cadiro's Gambit
+art/2ditems/quivers/uniques/rearguard	Rearguard
+art/2ditems/quivers/uniques/spinehail	Spinehail
+art/2ditems/quivers/uniques/thelethaldraw	The Lethal Draw
+art/2ditems/quivers/uniques/thethaumicdraw	The Thaumic Draw
+art/2ditems/rings/mirrorring	Kalandra's Touch
+art/2ditems/rings/uniques/andvarius	Andvarius
+art/2ditems/rings/uniques/bereksgrip	Berek's Grip
+art/2ditems/rings/uniques/berekspass	Berek's Pass
+art/2ditems/rings/uniques/bereksrespite	Berek's Respite
+art/2ditems/rings/uniques/blackflame	Blackflame
+art/2ditems/rings/uniques/blackheart	Blackheart
+art/2ditems/rings/uniques/blisteringbond	Blistering Bond
+art/2ditems/rings/uniques/burstingdecay	Bursting Decay
+art/2ditems/rings/uniques/callofthebrotherhood	Call of the Brotherhood
+art/2ditems/rings/uniques/cracklecreep	Cracklecreep
+art/2ditems/rings/uniques/deathrush	Death Rush
+art/2ditems/rings/uniques/doedresdamning	Doedre's Damning
+art/2ditems/rings/uniques/dreamfragments	Dream Fragments
+art/2ditems/rings/uniques/emberheartseal	Safrin's Resolve
+art/2ditems/rings/uniques/evergraspingring	Evergrasping Ring
+art/2ditems/rings/uniques/giftsfromabove	Gifts from Above
+art/2ditems/rings/uniques/glowswarm	Glowswarm
+art/2ditems/rings/uniques/heartboundloop	Heartbound Loop
+art/2ditems/rings/uniques/icefangorbit	Icefang Orbit
+art/2ditems/rings/uniques/mingsheart	Ming's Heart
+art/2ditems/rings/uniques/originalsin	Original Sin
+art/2ditems/rings/uniques/perandusseal	Perandus Seal
+art/2ditems/rings/uniques/polcirkeln	Polcirkeln
+art/2ditems/rings/uniques/prizedpain	Prized Pain
+art/2ditems/rings/uniques/rimeveilseal	Eshtera's Path
+art/2ditems/rings/uniques/seedofcataclysm	Seed of Cataclysm
+art/2ditems/rings/uniques/snakepit	Snakepit
+art/2ditems/rings/uniques/stoneofondar	Levinstone
+art/2ditems/rings/uniques/stormforgedseal	Zaida's Longevity
+art/2ditems/rings/uniques/theburrower	The Burrower
+art/2ditems/rings/uniques/thetaming	The Taming
+art/2ditems/rings/uniques/thiefstorment	Thief's Torment
+art/2ditems/rings/uniques/tokenofpassage01	Grip of Kulemak
+art/2ditems/rings/uniques/tokenofpassage02	Grip of Kulemak
+art/2ditems/rings/uniques/tokenofpassage03	Grip of Kulemak
+art/2ditems/rings/uniques/tokenofpassage04	Grip of Kulemak
+art/2ditems/rings/uniques/tokenofpassage05	Grip of Kulemak
+art/2ditems/rings/uniques/veilpiercer	Veilpiercer
+art/2ditems/rings/uniques/venopuncture	Venopuncture
+art/2ditems/rings/uniques/ventorsgamble	Ventor's Gamble
+art/2ditems/rings/uniques/vigilantview	Vigilant View
+art/2ditems/rings/uniques/whisperofthebrotherhood	Whisper of the Brotherhood
+art/2ditems/weapons/onehandweapons/daggers/uniques/belmundsbane	Belmund's Bane
+art/2ditems/weapons/onehandweapons/daggers/uniques/headscrambler	Seske's Spoon
+art/2ditems/weapons/onehandweapons/daggers/uniques/nevermelt	Winter's Bite
+art/2ditems/weapons/onehandweapons/daggers/uniques/theriver	Viper's Pledge
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/brutusleadsprinkler	Brutus' Lead Sprinkler
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/brynhandsmark	Brynhand's Mark
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/frostbreath	Frostbreath
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/mjolner	Mjölner
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/murkmaw	Sadist's Mercy
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/nebuloch	Nebuloch
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/olrovasara	Olrovasara
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/sculptedsuffering	Sculpted Suffering
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/seeingstars	Seeing Stars
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/serlesmasterwork	Serle's Grit
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/thestake	Wylund's Stake
+art/2ditems/weapons/onehandweapons/onehandmaces/uniques/trenchtimbre	Trenchtimbre
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/armslength	Tyranny's Grip
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/atziristaffblood	Atziri's Contempt
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/chainsting	Chainsting
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/daevataswind	Daevata's Wind
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/depthcharge	Riptide
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/saithasspear	Saitha's Spear
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/skysliver	Skysliver
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/spireofire	Spire of Ire
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/splinteroflorrata	Splinter of Lorrata
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/tangletongue	Tangletongue
+art/2ditems/weapons/onehandweapons/onehandspears/uniques/theordained	The Ordained
+art/2ditems/weapons/onehandweapons/onehandswords/uniques/bluetongue	Bluetongue
+art/2ditems/weapons/onehandweapons/onehandswords/uniques/chayulassword	Benevolence
+art/2ditems/weapons/onehandweapons/onehandswords/uniques/domhansdespair	Silver Wolves Heirloom
+art/2ditems/weapons/onehandweapons/onehandswords/uniques/greentusk	Greentusk
+art/2ditems/weapons/onehandweapons/onehandswords/uniques/redbeak	Redbeak
+art/2ditems/weapons/onehandweapons/scepters/uniques/armofsaresh	Hand of Weeping Black
+art/2ditems/weapons/onehandweapons/scepters/uniques/darkdefiler	The Dark Defiler
+art/2ditems/weapons/onehandweapons/scepters/uniques/deathshand	Death's Hand
+art/2ditems/weapons/onehandweapons/scepters/uniques/fontofpower	Font of Power
+art/2ditems/weapons/onehandweapons/scepters/uniques/openpalmofthedreamer	Palm of the Dreamer
+art/2ditems/weapons/onehandweapons/scepters/uniques/packleader	Sylvan's Effigy
+art/2ditems/weapons/onehandweapons/scepters/uniques/sacredflame	Sacred Flame
+art/2ditems/weapons/onehandweapons/scepters/uniques/thesandsoftime	The Sands of Time
+art/2ditems/weapons/onehandweapons/wands/uniques/ashcaller	Ashcaller
+art/2ditems/weapons/onehandweapons/wands/uniques/clawmark	Cursecarver
+art/2ditems/weapons/onehandweapons/wands/uniques/coilofundoing	Liminal Coil
+art/2ditems/weapons/onehandweapons/wands/uniques/courtlydiscord	Adonia's Ego
+art/2ditems/weapons/onehandweapons/wands/uniques/deadringer	Graveturn Bell
+art/2ditems/weapons/onehandweapons/wands/uniques/enezunscharge	Enezun's Charge
+art/2ditems/weapons/onehandweapons/wands/uniques/lifesprig	Lifesprig
+art/2ditems/weapons/onehandweapons/wands/uniques/rodofenervation	Grasp of Undeath
+art/2ditems/weapons/onehandweapons/wands/uniques/runicdiviner	Runeseeker's Call
+art/2ditems/weapons/onehandweapons/wands/uniques/sanguinediviner	Sanguine Diviner
+art/2ditems/weapons/onehandweapons/wands/uniques/shatteredmoon	Shattered Moon
+art/2ditems/weapons/onehandweapons/wands/uniques/thewickedquill	The Wicked Quill
+art/2ditems/weapons/twohandweapons/bows/uniques/dealershand	Fairgraves' Curse
+art/2ditems/weapons/twohandweapons/bows/uniques/deathsharp	Death's Harp
+art/2ditems/weapons/twohandweapons/bows/uniques/doomfletch	Doomfletch
+art/2ditems/weapons/twohandweapons/bows/uniques/fluttermoth	Periphery
+art/2ditems/weapons/twohandweapons/bows/uniques/ironbound	Ironbound
+art/2ditems/weapons/twohandweapons/bows/uniques/lioneyesglare	Lioneye's Glare
+art/2ditems/weapons/twohandweapons/bows/uniques/quillrain	Quill Rain
+art/2ditems/weapons/twohandweapons/bows/uniques/slivertongue	Slivertongue
+art/2ditems/weapons/twohandweapons/bows/uniques/splinterheart	Splinterheart
+art/2ditems/weapons/twohandweapons/bows/uniques/theflameofhope	The Flame of Hope
+art/2ditems/weapons/twohandweapons/bows/uniques/voltaxicrift	Voltaxic Rift
+art/2ditems/weapons/twohandweapons/bows/uniques/widowhail	Widowhail
+art/2ditems/weapons/twohandweapons/bows/uniques/windripper	Windripper
+art/2ditems/weapons/twohandweapons/crossbows/uniques/doublevision	Double Vision
+art/2ditems/weapons/twohandweapons/crossbows/uniques/impactcrossbow	Gatecrasher
+art/2ditems/weapons/twohandweapons/crossbows/uniques/ironcommander	Ancestral Arbalest
+art/2ditems/weapons/twohandweapons/crossbows/uniques/mistwhisper	Mist Whisper
+art/2ditems/weapons/twohandweapons/crossbows/uniques/rampartraptor	Rampart Raptor
+art/2ditems/weapons/twohandweapons/crossbows/uniques/thegranddesign	The Last Lament
+art/2ditems/weapons/twohandweapons/crossbows/uniques/theredemption	Redemption
+art/2ditems/weapons/twohandweapons/crossbows/uniques/vampiriccrossbow	Penance
+art/2ditems/weapons/twohandweapons/staves/uniques/atziristaff	Atziri's Rule
+art/2ditems/weapons/twohandweapons/staves/uniques/burdenofshadows	The Burden of Shadows
+art/2ditems/weapons/twohandweapons/staves/uniques/duskvigil	Dusk Vigil
+art/2ditems/weapons/twohandweapons/staves/uniques/earthbound	Earthbound
+art/2ditems/weapons/twohandweapons/staves/uniques/ervigsruin	Ervig's Cane
+art/2ditems/weapons/twohandweapons/staves/uniques/kulemaksbirth	The Unborn Lich
+art/2ditems/weapons/twohandweapons/staves/uniques/roostoftheravenking	The Raven's Flock
+art/2ditems/weapons/twohandweapons/staves/uniques/screamcatcher	Screamcatcher
+art/2ditems/weapons/twohandweapons/staves/uniques/scullstaff	The Watcher in the Dark
+art/2ditems/weapons/twohandweapons/staves/uniques/searingtouch	The Searing Touch
+art/2ditems/weapons/twohandweapons/staves/uniques/sireofshards	Sire of Shards
+art/2ditems/weapons/twohandweapons/staves/uniques/tarynsshiver	Taryn's Shiver
+art/2ditems/weapons/twohandweapons/staves/uniques/whisperingice	The Whispering Ice
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/brainrattler	Brain Rattler
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/choberchaber	Chober Chaber
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/hammerofthechurch	The Hammer of Faith
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/hoghunt	Hoghunt
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/hrimnorshymn	Hrimnor's Hymn
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/marohierqi	Marohi Erqi
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/quecholli	Quecholli
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/shyaba	Shyaba
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/spiderverisiummaul	Twisted Empyrean
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/theemptyroar	The Empty Roar
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/tidebreaker	Tidebreaker
+art/2ditems/weapons/twohandweapons/twohandmaces/uniques/trephina	Trephina
+art/2ditems/weapons/twohandweapons/twohandswords/unique/agnar	Agnar
+art/2ditems/weapons/twohandweapons/twohandswords/unique/edgeofconfluence	Edge of Confluence
+art/2ditems/weapons/twohandweapons/twohandswords/unique/hiltless	Hiltless
+art/2ditems/weapons/twohandweapons/twohandswords/unique/iterexsilium	Echo of Kalandra
+art/2ditems/weapons/twohandweapons/twohandswords/unique/makoto	Makoto
+art/2ditems/weapons/twohandweapons/twohandswords/unique/orossacrifice	Oro's Sacrifice
+art/2ditems/weapons/twohandweapons/twohandswords/unique/reachofnight	Sable Edge
+art/2ditems/weapons/twohandweapons/twohandswords/unique/shiversting	Shiversting
+art/2ditems/weapons/twohandweapons/warstaves/uniques/akosanswer	Ako's Answer
+art/2ditems/weapons/twohandweapons/warstaves/uniques/collapsinghorizon	Collapsing Horizon
+art/2ditems/weapons/twohandweapons/warstaves/uniques/matsya	Matsya
+art/2ditems/weapons/twohandweapons/warstaves/uniques/nazirsjudgement	Nazir's Judgement
+art/2ditems/weapons/twohandweapons/warstaves/uniques/pillarofthecagedgod	Pillar of the Caged God
+art/2ditems/weapons/twohandweapons/warstaves/uniques/stjorvar	Duality
+art/2ditems/weapons/twohandweapons/warstaves/uniques/thebloodthorn	The Blood Thorn
+art/2ditems/weapons/twohandweapons/warstaves/uniques/thesentry	The Sentry

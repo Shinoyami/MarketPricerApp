@@ -1,0 +1,73 @@
+# Where the game keeps what the client reads. These places move with game patches: a wrong one makes prices disappear
+# until it is corrected here. Numbers are hexadecimal; a text between quotes is searched for in the game's code.
+# Written for Path of Exile 2 1.0.1.
+find_states "48 39 2D ^ ?? ?? ?? ?? 0F 85 ?? ?? ?? ?? B9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B F8 48 89 44 24 50"
+find_area_counter "FF 05 ^ ?? ?? ?? ?? 49 8B 14 24 44 0F B6 8A"
+find_cull "2B 0D ?? ?? ?? ?? 8B 05 ?? ?? ?? ?? 2B 05 ^ ?? ?? ?? ?? 0F 57 FF"
+find_cull_2 "48 8D 55 7F 2B 05 ^ ?? ?? ?? ??"
+state_current 10
+state_list 50
+ingame_area 290
+ingame_world 328
+ingame_input 300
+ingame_ui 308
+input_mode 290
+area_level D0
+area_hash 12C
+area_player 5E8
+player_name 1B0
+player_xp 1E0
+player_level 20C
+life_total 1DC
+life_current 1E0
+monster_reaction 1E0
+monster_rarity 144
+area_server 5C8
+area_entities 750
+server_players 48
+player_inventories 320
+inventory_size 150
+inventory_items 170
+world_camera 98
+world_area_row A8
+camera_matrix F8
+entity_details 8
+entity_parts 10
+entity_id 88
+entity_flags 8C
+details_path 8
+details_names 28
+names_list 28
+base_row 10
+base_row_name 30
+mods_names 18
+mods_identified 90
+mods_rarity 94
+mods_lists A0
+mod_size 40
+mod_value 18
+mod_row 28
+stack_count 18
+worlditem_item 28
+render_position 138
+renderitem_art 28
+armour_row 10
+armour_values 10
+ui_self 8
+ui_children 10
+ui_parent B8
+ui_position 100
+ui_modifier 108
+ui_scale 118
+ui_id 128
+ui_flags 168
+ui_scale_index 172
+ui_size 270
+ui_text 358
+ui_text_2 490
+ui_item 4E0
+root_left 710
+root_right 718
+# The windows without a place of their own: the way from the interface root, as child numbers (decimal).
+path_ritual 80 13
+path_shop 86 7 1 0 0

@@ -1,0 +1,824 @@
+// Market Pricer without PoE Fixer: a transparent window over the game that runs the same plugin and gives it what the
+// plugin asks its host for. The game is only read, never written to, and gets no input from here.
+#define NOMINMAX
+#include "Game.h"
+#include "Prices.h"
+#include "plugin_sdk/PluginSDK.h"
+#include "imgui/imgui.h"
+#include "imgui_impl_dx11.h"
+#include "Look.h"
+#include "Online.h"
+#include "imgui_impl_win32.h"
+#include <d3d11.h>
+#include <dwmapi.h>
+#include <shellapi.h>
+#include <shlobj.h>
+#pragma comment(lib, "ole32")
+#pragma comment(lib, "d3d11.lib")
+#pragma comment(lib, "dwmapi.lib")
+#pragma comment(lib, "psapi.lib")
+#pragma comment(lib, "user32.lib")
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "gdi32.lib")
+
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
+namespace fs = std::filesystem;
+
+static constexpr const char* kVersion = VERSION;
+static constexpr const wchar_t* kGames[] = { L"PathOfExile.exe", L"PathOfExileSteam.exe", L"PathOfExileEGS.exe", L"PathOfExile_x64.exe", L"PathOfExile_x64Steam.exe", L"PathOfExile_KG.exe" };
+static constexpr int kHotkey = 1;
+static constexpr UINT kTray = WM_APP + 1;
+
+static Game g_game;
+static std::unique_ptr<Prices> g_prices;
+static fs::path g_home;
+static HWND g_window = nullptr, g_gameWindow = nullptr;
+static std::wstring g_testGame;       // --test: another process stands in for the game
+static bool g_menu = true, g_quit = false, g_drag = false;
+static Game::Frame g_frame;
+static int g_testTab = -1;
+static std::string g_drawing;          // the plugin that draws now
+static std::mutex g_logLock;
+
+static void Log(const char* level, const std::string& text) {
+    const std::lock_guard lock(g_logLock);
+    static std::ofstream f(g_home / "client.log", std::ios::binary | std::ios::trunc);
+    static int left = 5000;
+    if (left-- <= 0) return;
+    SYSTEMTIME t; GetLocalTime(&t);
+    char when[16]; std::snprintf(when, sizeof(when), "%02d:%02d:%02d ", t.wHour, t.wMinute, t.wSecond);
+    f << when << level << ' ' << text << std::endl;
+}
+
+// ---- What the plugin is given ----
+
+// Texts with an address that stays: the plugin reads them back through memory.read_string.
+static std::mutex g_poolLock;
+static std::unordered_set<std::string> g_pool;
+static std::unordered_set<uintptr_t> g_poolAt;
+static uintptr_t Keep(const std::string& s) {
+    const std::lock_guard lock(g_poolLock);
+    const auto at = reinterpret_cast<uintptr_t>(g_pool.insert(s).first->c_str());
+    g_poolAt.insert(at);
+    return at;
+}
+static size_t Give(const std::string& s, char* to, size_t size) {
+    if (to && size) { const size_t n = (std::min)(s.size(), size - 1); std::memcpy(to, s.data(), n); to[n] = 0; }
+    return s.size() + 1;
+}
+// The item itself, or what an entity on the ground holds.
+static uintptr_t Inside(const Memory& m, uintptr_t at) {
+    if (!g_game.Path(m, at).starts_with("Metadata/MiscellaneousObjects/WorldItem")) return at;
+    const auto parts = g_game.Parts(m, at); const auto it = parts.find("WorldItem");
+    return it == parts.end() ? 0 : m.Ptr(it->second + g_game.o["worlditem_item"]);
+}
+static std::optional<Item> ReadItem(uintptr_t at) { const auto s = g_game.Now(); return s ? g_game.Read(s->mem, Inside(s->mem, at)) : std::nullopt; }
+static bool PriceOf(const std::string& name, PriceResultAbi& out) {
+    out = {};
+    Price p;
+    if (name.empty() || !g_prices->Find(name, p)) return false;
+    const auto st = g_prices->Get();
+    out.found = 1;
+    out.chaos = static_cast<float>(p.chaos);
+    out.divine = st.divine > 0 ? static_cast<float>(p.chaos / st.divine) : 0;
+    out.exalt = st.exalted > 0 ? static_cast<float>(p.chaos / st.exalted) : 0;
+    strcpy_s(out.category, p.category.c_str());
+    return true;
+}
+static InventoryAbi GridOf(const Grid& g) {
+    InventoryAbi a{};
+    a.inventory_id = g.id; a.address = 0x10000 + g.id; a.server_request_counter = 1; a.grid_valid = 1;
+    a.grid_screen_x = g.rect.x; a.grid_screen_y = g.rect.y;
+    a.cell_size = g_frame.height / 20.5f;
+    a.total_boxes_x = (std::max)(1, static_cast<int>(g.rect.w / a.cell_size + 0.5f)); a.total_boxes_y = (std::max)(1, static_cast<int>(g.rect.h / a.cell_size + 0.5f));
+    return a;
+}
+static const Grid* GridById(const Seen& s, int id) { for (const Grid& g : s.grids) if (g.id == id) return &g; return nullptr; }
+static void GiveItems(const Grid& g, PsdkInventoryItemVisitorFn cb, void* ud) {
+    const float cell = g_frame.height / 20.5f;
+    for (const Tile& t : g.tiles) {
+        InventoryItemAbi i{};
+        i.address = t.item.at;
+        i.slot_x = static_cast<int>((t.rect.x - g.rect.x) / cell + 0.5f); i.slot_y = static_cast<int>((t.rect.y - g.rect.y) / cell + 0.5f);
+        i.width = (std::max)(1, static_cast<int>(t.rect.w / cell + 0.5f)); i.height = (std::max)(1, static_cast<int>(t.rect.h / cell + 0.5f));
+        i.stack_count = t.item.stack; i.rarity = t.item.rarity; i.item_level = t.item.level; i.required_level = t.item.required;
+        i.is_identified = t.item.identified; i.is_corrupted = t.item.corrupted; i.is_currency = t.item.rarity < 0;
+        i.path_addr = Keep(t.item.path); i.base_type_name_addr = Keep(t.item.base); i.unique_name_addr = Keep(t.item.unique);
+        i.screen_x = t.rect.x; i.screen_y = t.rect.y; i.screen_w = t.rect.w; i.screen_h = t.rect.h; i.screen_valid = 1;
+        if (!cb(&i, ud)) return;
+    }
+}
+static const char* NameOf(int id) {
+    switch (id) { case Game::kInventory: return "MainInventory1"; case Game::kStash: return "StashInventoryId"; case Game::kRitual: return "RitualShop"; case Game::kShop: return "NpcShop"; case Game::kBox: return "ItemContainer"; default: return ""; }
+}
+static Game::Places g_places;   // where elements lie in this frame
+static int32_t ScreenRect(uintptr_t at, float* x, float* y, float* w, float* h) {
+    const auto s = g_game.Now();
+    const auto r = s ? g_game.Where(s->mem, g_frame, at, g_places) : std::nullopt;
+    if (!r) return 0;
+    *x = r->x; *y = r->y; *w = r->w; *h = r->h;
+    return 1;
+}
+static int64_t __stdcall Nothing() { return 0; }
+
+static HostAbi MakeHost(ID3D11Device* device) {
+    HostAbi h{};
+    static_assert(sizeof(h) % sizeof(void*) == 0);
+    auto* all = reinterpret_cast<void**>(&h);
+    for (size_t i = 0; i < sizeof(h) / sizeof(void*); ++i) all[i] = reinterpret_cast<void*>(&Nothing);
+    h.version = PLUGIN_SDK_VERSION; h.size_bytes = sizeof(HostAbi); h.d3d_device = device; h.imgui_context = ImGui::GetCurrentContext();
+    h.game.get_snapshot = [](SnapshotAbi* o) {
+        *o = {};
+        o->game_state = g_frame.state; o->current_area_level = g_frame.level; o->is_town = g_frame.town; o->is_hideout = g_frame.hideout;
+        o->is_attached = o->is_window_valid = g_frame.attached; o->game_window_foreground = GetForegroundWindow() == g_gameWindow;
+        o->screen_width = static_cast<int>(g_frame.width); o->screen_height = static_cast<int>(g_frame.height);
+        o->last_update_time = GetTickCount64(); o->area_change_counter = g_frame.area; o->game_window = g_gameWindow;
+        o->area_name_addr = Keep(g_frame.areaId); o->area_hash_addr = Keep(g_frame.areaHash);
+        o->world_to_grid_convertor = Game::kGrid;
+        o->player.address = g_frame.player; o->player.is_valid = g_frame.player != 0; o->player.entity_type = PSDK_ENTITY_TYPE_PLAYER; o->player.entity_subtype = PSDK_ENTITY_SUBTYPE_PLAYER_SELF;
+        o->player.world_x = g_frame.px; o->player.world_y = g_frame.py; o->player.world_z = g_frame.pz; o->player.grid_x = g_frame.px / Game::kGrid; o->player.grid_y = g_frame.py / Game::kGrid;
+        o->player_components.player = g_frame.playerPart;
+        o->vitals.is_town_or_hideout = g_frame.town || g_frame.hideout; o->vitals.is_valid = g_frame.inGame;
+        std::memcpy(o->world_to_screen_matrix, g_frame.matrix, sizeof(g_frame.matrix));
+        if (const auto s = g_game.Now()) o->process_id = s->mem.Pid();
+    };
+    h.game.get_state = [] { return static_cast<int32_t>(g_frame.state); };
+    h.game.is_attached = [] { return static_cast<int32_t>(g_frame.attached); };
+    h.game.is_in_game = [] { return static_cast<int32_t>(g_frame.inGame); };
+    h.game.is_foreground = [] { return static_cast<int32_t>(GetForegroundWindow() == g_gameWindow); };
+    h.game.is_menu_visible = [] { return static_cast<int32_t>(g_menu); };
+    h.game.is_overlay_mode = [] { return int32_t{ 1 }; };
+    h.game.get_game_window = [] { return g_gameWindow; };
+    h.game.get_screen_size = [](float* w, float* t) { *w = g_frame.width; *t = g_frame.height; };
+
+    h.entities.enumerate = [](PsdkEntityVisitorFn cb, void* ud) {
+        const auto seen = g_game.Look();
+        if (seen->area != g_frame.area) return;
+        for (const Drop& d : seen->drops) {
+            EntityInfoAbi e{}; ComponentAddressesAbi c{};
+            e.id = d.id; e.address = d.at; e.entity_type = PSDK_ENTITY_TYPE_ITEM; e.entity_subtype = PSDK_ENTITY_SUBTYPE_WORLD_ITEM; e.is_valid = 1;
+            e.world_x = d.x; e.world_y = d.y; e.world_z = d.z; e.grid_x = d.x / Game::kGrid; e.grid_y = d.y / Game::kGrid; e.path_addr = Keep("Metadata/MiscellaneousObjects/WorldItem");
+            if (!cb(&e, &c, ud)) return;
+        }
+        for (const Monster& d : seen->monsters) {
+            EntityInfoAbi e{}; ComponentAddressesAbi c{};
+            e.id = d.id; e.address = d.at; e.entity_type = PSDK_ENTITY_TYPE_MONSTER; e.entity_subtype = PSDK_ENTITY_SUBTYPE_NONE; e.is_valid = 1; e.rarity = d.rarity;
+            e.entity_state = d.friendly ? PSDK_ENTITY_STATE_MONSTER_FRIENDLY : PSDK_ENTITY_STATE_NONE;
+            e.world_x = d.x; e.world_y = d.y; e.world_z = d.z; e.grid_x = d.x / Game::kGrid; e.grid_y = d.y / Game::kGrid; e.path_addr = Keep(d.path);
+            const float away = std::hypot(d.x - g_frame.px, d.y - g_frame.py) / Game::kGrid;
+            e.zone = away < 30 ? PSDK_NEARBY_INNER_CIRCLE : away < 120 ? PSDK_NEARBY_OUTER_CIRCLE : PSDK_NEARBY_FAR;
+            if (!cb(&e, &c, ud)) return;
+        }
+    };
+    h.get_world_item_inner = [](uintptr_t at, EntityInfoAbi* e, ComponentAddressesAbi* c) {
+        *e = {}; *c = {};
+        const auto s = g_game.Now(); const auto seen = g_game.Look();
+        if (!s) return int32_t{ 0 };
+        for (const Drop& d : seen->drops) {
+            if (d.at != at) continue;
+            const auto parts = g_game.Parts(s->mem, d.inner);
+            if (parts.empty()) return int32_t{ 0 };
+            const auto part = [&](const char* n) { const auto it = parts.find(n); return it == parts.end() ? uintptr_t{ 0 } : it->second; };
+            e->address = d.inner; e->is_valid = 1; e->entity_type = PSDK_ENTITY_TYPE_ITEM; e->path_addr = Keep(g_game.Path(s->mem, d.inner));
+            c->base = part("Base"); c->mods = part("Mods"); c->stack = part("Stack"); c->render = part("Render"); c->charges = part("Charges"); c->stats = part("Stats");
+            return int32_t{ 1 };
+        }
+        return int32_t{ 0 };
+    };
+    h.components.read_stack = [](uintptr_t at, StackAbi* o) {
+        *o = {};
+        const auto s = g_game.Now();
+        const int n = s ? s->mem.Get<int>(at + g_game.o["stack_count"]) : 0;
+        if (n < 1 || n > 1000000) return int32_t{ 0 };
+        o->current_size = n; o->valid = 1;
+        return int32_t{ 1 };
+    };
+    h.components.read_player = [](uintptr_t at, PlayerAbi* o) {
+        *o = {};
+        const auto s = g_game.Now();
+        const std::string name = s && at ? s->mem.String(at + g_game.o["player_name"], 64) : std::string();
+        if (name.empty()) return int32_t{ 0 };
+        o->xp = s->mem.Get<uint32_t>(at + g_game.o["player_xp"]); o->level = s->mem.Get<uint8_t>(at + g_game.o["player_level"]); o->name_addr = Keep(name); o->valid = 1;
+        return int32_t{ 1 };
+    };
+    h.components.read_mods = [](uintptr_t at, ModsAbi* o) {
+        *o = {};
+        const auto s = g_game.Now();
+        const int rarity = s ? s->mem.Get<int>(at + g_game.o["mods_rarity"], -1) : -1;
+        if (rarity < 0 || rarity > 3) return int32_t{ 0 };
+        o->rarity = rarity; o->is_identified = s->mem.Get<uint8_t>(at + g_game.o["mods_identified"]) != 0; o->valid = 1;
+        return int32_t{ 1 };
+    };
+    h.render.world_to_screen = [](float x, float y, float z, float* sx, float* sy) { return static_cast<int32_t>(g_frame.inGame && g_game.ToScreen(g_frame, x, y, z, *sx, *sy)); };
+
+    h.inventory.get = [](int32_t id, InventoryAbi* o) { const auto seen = g_game.Look(); const Grid* g = GridById(*seen, id); *o = g ? GridOf(*g) : InventoryAbi{}; return static_cast<int32_t>(g != nullptr); };
+    h.inventory.enumerate = [](PsdkInventoryVisitorFn cb, void* ud) {   // the shops are asked for by their number
+        for (const auto seen = g_game.Look(); const Grid& g : seen->grids) if (g.id != Game::kShop && g.id != Game::kBox) { const InventoryAbi a = GridOf(g); if (!cb(&a, ud)) return; }
+    };
+    h.inventory.enumerate_items = [](int32_t id, PsdkInventoryItemVisitorFn cb, void* ud) { const auto seen = g_game.Look(); if (const Grid* g = GridById(*seen, id)) GiveItems(*g, cb, ud); };
+    h.read_inventory_snapshot = [](int32_t id, InventoryAbi* o, uint64_t* stamp, uint64_t* area, PsdkInventoryItemVisitorFn cb, void* ud) {
+        const auto seen = g_game.Look();
+        if (id == 1 || id == 13) {   // what the character carries, whatever window is open
+            for (const Bag& b : seen->bags) {
+                if (b.id != id) continue;
+                *o = {}; o->inventory_id = id; o->total_boxes_x = b.w; o->total_boxes_y = b.h; o->address = b.at; o->server_request_counter = 1;
+                *stamp = seen->stamp; *area = seen->area;
+                for (const Item& t : b.items) {
+                    InventoryItemAbi i{};
+                    i.address = t.at; i.width = i.height = 1; i.stack_count = t.stack; i.rarity = t.rarity; i.item_level = t.level; i.required_level = t.required; i.is_identified = t.identified; i.is_corrupted = t.corrupted; i.is_currency = t.rarity < 0;
+                    i.path_addr = Keep(t.path); i.base_type_name_addr = Keep(t.base); i.unique_name_addr = Keep(t.unique);
+                    if (!cb(&i, ud)) return int32_t{ 0 };
+                }
+                return int32_t{ 1 };
+            }
+            return int32_t{ 0 };
+        }
+        const Grid* g = GridById(*seen, id);
+        if (!g) return int32_t{ 0 };
+        *o = GridOf(*g); *stamp = seen->stamp; *area = seen->area; GiveItems(*g, cb, ud);
+        return int32_t{ 1 };
+    };
+    h.inventory.get_name = [](int32_t id) { return NameOf(id); };
+    h.inventory.read_item_rarity = [](uintptr_t at) { const auto i = ReadItem(at); return static_cast<int32_t>(i ? i->rarity : -1); };
+    h.inventory.read_item_stack_count = [](uintptr_t at) { const auto i = ReadItem(at); return static_cast<int32_t>(i ? i->stack : 0); };
+    h.inventory.read_item_base_type_name = [](uintptr_t at, char* b, size_t n) { const auto i = ReadItem(at); return i ? Give(i->base, b, n) : size_t{ 0 }; };
+    h.inventory.read_item_unique_name = [](uintptr_t at, char* b, size_t n) { const auto i = ReadItem(at); return i && !i->unique.empty() ? Give(i->unique, b, n) : size_t{ 0 }; };
+    h.inventory.read_item_path = [](uintptr_t at, char* b, size_t n) { const auto i = ReadItem(at); return i ? Give(i->path, b, n) : size_t{ 0 }; };
+    h.inventory.read_item_mods_summary = [](uintptr_t at, ItemModsSummaryAbi* o) {
+        *o = {};
+        const auto i = ReadItem(at);
+        if (!i || i->rarity < 0) return int32_t{ 0 };
+        o->rarity = i->rarity; o->item_level = i->level; o->required_level = i->required; o->is_identified = i->identified; o->is_corrupted = i->corrupted; o->is_mirrored = i->mirrored; o->valid = 1;
+        return int32_t{ 1 };
+    };
+    h.inventory.enumerate_item_mods_by_entity = [](uintptr_t at, PsdkModVisitorFn cb, void* ud) {
+        const auto s = g_game.Now();
+        if (!s) return;
+        for (const Game::Rolled& r : g_game.Mods(s->mem, Inside(s->mem, at))) {
+            ModAbi m{};
+            m.id_addr = Keep(r.id); m.affix_name_addr = Keep("");
+            m.name_addr = m.stat_key_addr = Keep(r.type && !r.type->lines.empty() ? r.type->lines[0].stat : r.id);   // an unknown modifier has no text, and is not searched
+            if (r.type) {
+                m.generation_type = r.type->generation ? r.type->generation : 3;
+                if (!r.type->lines.empty()) {
+                    const ModLine& l = r.type->lines[0];
+                    const auto value = [&](int i) { return i >= 0 && static_cast<size_t>(i) < r.values.size() ? static_cast<float>(r.values[i]) : 0.0f; };
+                    m.value0 = value(l.first); m.value1 = value(l.second);
+                    g_game.texts.Seen(l, m.value0, m.value1);
+                }
+            } else m.value0 = r.values.empty() ? 0.0f : static_cast<float>(r.values[0]);
+            if (!cb(&m, static_cast<PsdkModKind>(r.list), ud)) return;
+        }
+    };
+    h.read_item_base_stats = [](uintptr_t at, int32_t* o) {
+        const auto s = g_game.Now(); const auto d = s ? g_game.Defences(s->mem, Inside(s->mem, at)) : std::nullopt;
+        if (!d) return int32_t{ 0 };
+        std::copy(d->begin(), d->end(), o);
+        return int32_t{ 1 };
+    };
+    h.format_stat_description = [](const char* key, float a, float b, char* o, int32_t n) {
+        const std::string s = g_game.texts.Format(key ? key : "", a, b);
+        if (s.empty() || n <= 0) return int32_t{ 0 };
+        Give(s, o, static_cast<size_t>(n));
+        return static_cast<int32_t>((std::min)(s.size(), static_cast<size_t>(n) - 1));
+    };
+
+    h.ui.read = [](uintptr_t at, UiElementAbi* o) {
+        *o = {};
+        const auto s = g_game.Now();
+        if (!s) return int32_t{ 0 };
+        const Game::Element e = g_game.Ui(s->mem, at);
+        if (!e.ok) return int32_t{ 0 };
+        o->parent_addr = e.parent; o->child_count = static_cast<int32_t>(g_game.Children(s->mem, at).size());
+        o->relative_x = e.x; o->relative_y = e.y; o->position_mod_x = e.mx; o->position_mod_y = e.my;
+        o->unscaled_width = e.w; o->unscaled_height = e.h; o->local_scale_multiplier = e.scale; o->flags = e.flags; o->scale_index = e.index;
+        o->is_visible = e.Visible(); o->has_position_modifier = (e.flags >> 10) & 1; o->string_id_addr = at + g_game.o["ui_text"];
+        return int32_t{ 1 };
+    };
+    h.ui.enumerate_children = [](uintptr_t at, PsdkUiChildVisitorFn cb, void* ud) { const auto s = g_game.Now(); if (!s) return; int i = 0; for (const Addr c : g_game.Children(s->mem, at)) if (!cb(c, i++, ud)) return; };
+    h.ui.get_child_at = [](uintptr_t at, int32_t i) { const auto s = g_game.Now(); const auto kids = s ? g_game.Children(s->mem, at) : std::vector<Addr>(); return i >= 0 && static_cast<size_t>(i) < kids.size() ? kids[i] : uintptr_t{ 0 }; };
+    h.ui.is_visible = [](uintptr_t at) { const auto s = g_game.Now(); if (!s) return int32_t{ 0 }; const auto e = g_game.Ui(s->mem, at); return static_cast<int32_t>(e.ok && e.Visible()); };
+    h.ui.get_string_id = h.ui.get_text = [](uintptr_t at, char* b, size_t n) { const auto s = g_game.Now(); const std::string t = s ? g_game.Text(s->mem, at) : std::string(); return t.empty() ? size_t{ 0 } : Give(t, b, n); };
+    h.ui.compute_screen_rect = ScreenRect;
+    h.ui.get_game_ui_root = h.ui.get_ui_root = [] { return static_cast<uintptr_t>(g_frame.ui); };
+    h.ui.get_cull_value = [] { return static_cast<int32_t>(g_frame.cull); };
+    h.compute_screen_rects = [](const uintptr_t* at, int32_t count, PsdkScreenRectAbi* o) { int32_t n = 0; for (int32_t i = 0; i < count; ++i) { o[i] = {}; n += o[i].ok = ScreenRect(at[i], &o[i].x, &o[i].y, &o[i].w, &o[i].h); } return n; };
+    h.gamepad_get_status = [](void*, GamepadStatusAbi* o) { if (!o || o->size_bytes < sizeof(GamepadStatusAbi)) return int32_t{ 0 }; o->status = PSDK_GAMEPAD_STATUS_IDLE; o->port = -1; o->controller_ui = g_frame.controller; o->requested = 0; return int32_t{ 1 }; };
+
+    h.memory.read = [](uintptr_t at, void* to, size_t size) { const auto s = g_game.Now(); return static_cast<int32_t>(s && s->mem.Read(at, to, size)); };
+    h.memory.read_string = [](uintptr_t at, char* b, size_t n) {
+        bool own; { const std::lock_guard lock(g_poolLock); own = g_poolAt.count(at) != 0; }
+        if (own) return Give(reinterpret_cast<const char*>(at), b, n);
+        const auto s = g_game.Now(); const std::string t = s ? s->mem.Narrow(at, 256) : std::string();
+        return t.empty() ? size_t{ 0 } : Give(t, b, n);
+    };
+    h.log.log = [](const char* level, const char* text) { Log(level, text); };
+    h.prices.lookup_price = [](const char* name, PriceResultAbi* o) { return static_cast<int32_t>(PriceOf(name ? name : "", *o)); };
+    h.prices.get_rates = [](float* d, float* e) { const auto s = g_prices->Get(); *d = static_cast<float>(s.divine); *e = static_cast<float>(s.exalted); };
+    h.prices.get_status = [](PriceStatusAbi* o) { const auto s = g_prices->Get(); *o = {}; o->loaded = s.count > 0; o->total_items = static_cast<int32_t>(s.count); o->divine_in_chaos = static_cast<float>(s.divine); o->exalted_in_chaos = static_cast<float>(s.exalted); o->cats_ok = s.count > 0; o->cats_pending = s.busy && !s.count; };
+    h.get_prices_revision = [] { return 1 + g_prices->Get().revision; };
+    h.lookup_price_by_item = [](uintptr_t at, PriceResultAbi* o, char* name, int32_t n) {
+        PriceResultAbi r{};
+        const auto i = ReadItem(at);
+        if (name && n > 0) name[0] = 0;
+        if (o) *o = {};
+        if (!i) return int32_t{ -1 };
+        const std::string& known = i->rarity == 3 ? i->unique : i->base;
+        if (name && n > 0) Give(known, name, static_cast<size_t>(n));
+        const bool found = PriceOf(known, r);
+        if (o) *o = r;
+        return static_cast<int32_t>(found);
+    };
+    h.enumerate_stash_tabs = [](int32_t domain, PsdkStashTabVisitorFn, void*, StashTabAbi* toggle) {   // open or not: the tabs themselves are not read
+        if (toggle) { *toggle = {}; toggle->index = toggle->is_active = -1; toggle->name = ""; }
+        return static_cast<int32_t>(domain == PSDK_STASH_DOMAIN_OWN ? g_game.Look()->stash ? 0 : -1 : domain == PSDK_STASH_DOMAIN_GUILD ? -1 : -2);
+    };
+    h.info_window_begin = [](void*, const InfoWindowDescAbi* d, uint8_t* open, InfoWindowFrameAbi* o) {
+        if (!d || !d->window_id || (open && !*open)) return int32_t{ 0 };
+        const bool own = d->legacy_x == -1 && d->legacy_y == -1;
+        ImGui::SetNextWindowPos({ own ? d->default_x : d->legacy_x, own ? d->default_y : d->legacy_y }, ImGuiCond_FirstUseEver);
+        if (d->default_w > 0 && d->default_h > 0) ImGui::SetNextWindowSize({ d->default_w, d->default_h }, ImGuiCond_FirstUseEver);
+        const bool visible = ImGui::Begin(((d->title ? d->title : "") + std::string("###") + g_drawing + "." + d->window_id).c_str(), nullptr, d->imgui_flags | (g_menu ? 0 : ImGuiWindowFlags_NoInputs));
+        if (o) { o->visible = visible; o->detached = 0; o->interactive = g_menu; }
+        return int32_t{ 1 };
+    };
+    h.info_window_end = [](void*) { ImGui::End(); };
+    h.get_ui_language = [](char* code, int32_t n, uint64_t* revision) { if (revision) *revision = 1; if (!code || n < 3) return int32_t{ 0 }; strcpy_s(code, n, "en"); return int32_t{ 2 }; };
+    h.get_game_language = [](char* code, int32_t n, char* csd, int32_t m, uint64_t* revision) { if (revision) *revision = 1; if (!code || !csd || n < 3 || m < 8) return int32_t{ 0 }; strcpy_s(code, n, "en"); strcpy_s(csd, m, "English"); return int32_t{ 1 }; };
+    return h;
+}
+
+// ---- The plugin ----
+struct Plugin {
+    std::string name, title;
+    bool on = true, here = false;
+    HMODULE dll = nullptr;
+    PluginSDK::Plugin* it = nullptr;
+    HostAbi host{};
+    std::string version, problem;
+    template <class F> F Get(const char* name) const { return reinterpret_cast<F>(GetProcAddress(dll, name)); }
+
+    bool Load(const fs::path& folder, ID3D11Device* device) {
+        dll = LoadLibraryW((folder / (name + ".dll")).c_str());
+        if (!dll) { problem = name + ".dll could not be loaded"; return false; }
+        const auto info = Get<PluginGetInfoFunc>("PluginSDK_GetInfo");
+        const auto make = Get<PluginSDK::Plugin* (*)()>("CreatePlugin");
+        const auto attach = Get<void (*)(PluginSDK::Plugin*, const HostAbi*, const char*)>("PluginSDK_AttachHost");
+        if (!info || !make || !attach || info()->sdk_version != PLUGIN_SDK_VERSION || info()->imgui_version_num != IMGUI_VERSION_NUM) { problem = "This " + name + ".dll was made for another version of the client"; return false; }
+        version = info()->version;
+        host = MakeHost(device);
+        it = make();
+        const auto utf8 = folder.u8string();
+        attach(it, &host, reinterpret_cast<const char*>(utf8.c_str()));
+        Bind();
+        if (on) it->OnEnable(false);
+        return true;
+    }
+    void Bind() const { Get<void (*)(PluginSDK::Plugin*, void*)>("PluginSDK_BindImGui")(it, ImGui::GetCurrentContext()); }
+    void Save() const { if (it && on) it->SaveSettings(); }
+    void Switch(bool to) { if (!it || to == on) return; Bind(); if (!to) { it->SaveSettings(); it->OnDisable(); } on = to; if (to) it->OnEnable(g_frame.attached); }
+    void Draw() const { if (!it || !on) return; Bind(); g_drawing = name; it->DrawUI(); }
+    void Unload() {
+        if (it) { if (on) { it->SaveSettings(); it->OnDisable(); } Get<void (*)(PluginSDK::Plugin*)>("DestroyPlugin")(it); it = nullptr; }
+        if (dll) FreeLibrary(dll);
+        dll = nullptr;
+    }
+};
+static Plugin g_plugins[2] = { { "MarketPricer", "Market Pricer" }, { "FarmCounter", "Farm Counter" } };
+static std::unique_ptr<Online::Updater> g_updater;
+static bool g_restart = false;   // into the new version
+static void SaveChoices() { nlohmann::json j; for (const Plugin& p : g_plugins) j[p.name] = p.on; if (g_updater) j["update"] = g_updater->automatic.load(); std::ofstream(g_home / "config" / "client.json", std::ios::binary) << j.dump(2); }
+
+// ---- The window ----
+static ID3D11Device* g_device = nullptr;
+static ID3D11DeviceContext* g_context = nullptr;
+static IDXGISwapChain* g_swap = nullptr;
+static ID3D11RenderTargetView* g_target = nullptr;
+static UINT g_w = 0, g_h = 0;
+
+static void Target(UINT w, UINT h) {
+    if (g_target) { g_target->Release(); g_target = nullptr; }
+    if (w && h) { g_swap->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0); g_w = w; g_h = h; }
+    ID3D11Texture2D* back = nullptr;
+    if (SUCCEEDED(g_swap->GetBuffer(0, IID_PPV_ARGS(&back)))) { g_device->CreateRenderTargetView(back, nullptr, &g_target); back->Release(); }
+}
+static bool MakeDevice() {
+    DXGI_SWAP_CHAIN_DESC d{};
+    d.BufferCount = 1; d.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM; d.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; d.OutputWindow = g_window; d.SampleDesc.Count = 1; d.Windowed = TRUE; d.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+    const D3D_FEATURE_LEVEL want[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0 };
+    for (const D3D_DRIVER_TYPE type : { D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP })
+        if (SUCCEEDED(D3D11CreateDeviceAndSwapChain(nullptr, type, nullptr, 0, want, 2, D3D11_SDK_VERSION, &d, &g_swap, &g_device, nullptr, &g_context))) { Target(0, 0); return true; }
+    return false;
+}
+static void SetClicks(bool on) {   // with the menu closed every click goes to the game
+    const LONG_PTR style = GetWindowLongPtrW(g_window, GWL_EXSTYLE), want = on ? style & ~static_cast<LONG_PTR>(WS_EX_TRANSPARENT | WS_EX_NOACTIVATE) : style | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+    if (style != want) SetWindowLongPtrW(g_window, GWL_EXSTYLE, want);
+}
+static void Tray(DWORD what) {
+    NOTIFYICONDATAW n{ sizeof(n) };
+    n.hWnd = g_window; n.uID = 1; n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; n.uCallbackMessage = kTray; n.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
+    wcscpy_s(n.szTip, L"Market Pricer (Shift+F8)");
+    Shell_NotifyIconW(what, &n);
+}
+static void OnClipboard() {
+    if (!g_gameWindow || GetForegroundWindow() != g_gameWindow || !OpenClipboard(g_window)) return;
+    std::string text;
+    if (const HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (const auto* p = static_cast<const wchar_t*>(GlobalLock(h))) { text = Memory::Utf8(p); GlobalUnlock(h); }
+    CloseClipboard();
+    POINT at; GetCursorPos(&at); ScreenToClient(g_gameWindow, &at);
+    g_game.Copied(text, static_cast<float>(at.x), static_cast<float>(at.y));
+}
+static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM a, LPARAM b) {
+    if (g_menu && ImGui::GetCurrentContext() && ImGui_ImplWin32_WndProcHandler(w, m, a, b)) return 1;
+    switch (m) {
+    case WM_HOTKEY: g_menu = !g_menu; return 0;
+    case WM_CLIPBOARDUPDATE: OnClipboard(); return 0;
+    case kTray:
+        if (LOWORD(b) == WM_LBUTTONUP) g_menu = !g_menu;
+        if (LOWORD(b) == WM_RBUTTONUP) {
+            const HMENU menu = CreatePopupMenu(); POINT p; GetCursorPos(&p);
+            AppendMenuW(menu, 0, 1, L"Settings"); AppendMenuW(menu, 0, 2, L"Exit");
+            SetForegroundWindow(w);
+            const int picked = TrackPopupMenu(menu, TPM_RETURNCMD, p.x, p.y, 0, w, nullptr);
+            DestroyMenu(menu);
+            if (picked == 1) g_menu = true;
+            if (picked == 2) g_quit = true;
+        }
+        return 0;
+    case WM_SYSCOMMAND: if ((a & 0xFFF0) == SC_KEYMENU) return 0; break;
+    case WM_CLOSE: case WM_ENDSESSION: g_quit = true; return 0;
+    }
+    return DefWindowProcW(w, m, a, b);
+}
+
+// ---- The game's process ----
+static HWND WindowOf(DWORD pid) {
+    struct Want { DWORD pid; HWND found; } want{ pid, nullptr };
+    EnumWindows([](HWND w, LPARAM p) -> BOOL {
+        auto& want = *reinterpret_cast<Want*>(p); DWORD pid = 0; GetWindowThreadProcessId(w, &pid);
+        wchar_t title[64]{}; GetWindowTextW(w, title, 64);
+        if (pid != want.pid || std::wstring_view(title) != L"Path of Exile 2" || (g_testGame.empty() && !IsWindowVisible(w))) return TRUE;
+        want.found = w; return FALSE;
+    }, reinterpret_cast<LPARAM>(&want));
+    return want.found;
+}
+static void FindGame() {
+    const auto s = g_game.Now();
+    if (s && s->mem.Alive() && IsWindow(g_gameWindow)) return;
+    if (s) { g_game.Detach(); g_gameWindow = nullptr; Log("info", "the game closed"); }
+    static ULONGLONG next = 0; static DWORD failed = 0;
+    if (GetTickCount64() < next) return;
+    next = GetTickCount64() + 2000;
+    const HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    PROCESSENTRY32W p{ sizeof(p) }; DWORD pid = 0;
+    if (all != INVALID_HANDLE_VALUE) {
+        for (BOOL more = Process32FirstW(all, &p); more && !pid; more = Process32NextW(all, &p))
+            if (g_testGame.empty() ? std::any_of(std::begin(kGames), std::end(kGames), [&](const wchar_t* n) { return !_wcsicmp(n, p.szExeFile); }) : !_wcsicmp(g_testGame.c_str(), p.szExeFile)) pid = p.th32ProcessID;
+        CloseHandle(all);
+    }
+    if (!pid) { failed = 0; g_game.Detach(); return; }
+    const HWND window = WindowOf(pid);
+    if (!window || failed == pid) return;   // still starting, or known not to work
+    g_gameWindow = window;
+    if (g_game.Attach(pid)) {
+        const auto now = g_game.Now();
+        Log("info", "game found" + std::string(now->counter ? "" : ", area counter not found") + (now->cull ? "" : ", cull not found"));
+    } else { failed = pid; g_gameWindow = nullptr; Log("error", g_game.Problem()); }
+}
+
+// ---- The window's pages ----
+static std::string Ago(std::time_t at) {
+    const long long m = (std::max)(0LL, static_cast<long long>(std::time(nullptr) - at) / 60);
+    return m < 1 ? "just now" : m < 60 ? std::to_string(m) + " min ago" : std::to_string(m / 60) + " h ago";
+}
+static void DrawHome() {
+    const auto st = g_prices->Get(); const auto seen = g_game.Look(); const std::string problem = g_game.Problem();
+    const float half = (ImGui::GetContentRegionAvail().x - 12) / 2;
+    Look::Card("game", Look::kGame, "Game", half);
+    if (!problem.empty()) { ImGui::PushStyleColor(ImGuiCol_Text, Look::kBad); ImGui::TextWrapped("%s", problem.c_str()); ImGui::PopStyleColor(); }
+    else ImGui::TextColored(g_frame.attached ? Look::kGood : Look::kDim, g_frame.attached ? "Connected" : "Waiting for Path of Exile 2");
+    if (g_frame.inGame) {
+        size_t items = 0; for (const Grid& g : seen->grids) items += g.tiles.size();
+        ImGui::TextDisabled("%zu items on screen, %zu on the ground", items, seen->drops.size());
+        ImGui::TextDisabled("Area level %d", g_frame.level);
+    } else { ImGui::TextDisabled("%s", g_frame.attached ? "Not in an area" : "Start the game in English,"); ImGui::TextDisabled("%s", g_frame.attached ? "" : "windowed or windowed fullscreen"); }
+    Look::EndCard();
+    ImGui::SameLine(0, 12);
+    Look::Card("list", Look::kPrices, "Price list", half);
+    if (!st.problem.empty()) { ImGui::PushStyleColor(ImGuiCol_Text, Look::kBad); ImGui::TextWrapped("%s", st.problem.c_str()); ImGui::PopStyleColor(); }
+    else ImGui::TextColored(st.count && !st.busy ? Look::kGood : Look::kDim, st.busy ? "Loading ..." : st.count ? "Up to date" : "No prices yet");
+    ImGui::TextDisabled("%zu prices from poe.ninja%s%s", st.count, st.count ? ", " : "", st.count ? Ago(st.at).c_str() : "");
+    ImGui::TextDisabled("%s", st.league.empty() ? " " : st.league.c_str());
+    ImGui::SetCursorPos({ half - 46, 12 }); ImGui::BeginDisabled(st.busy); if (ImGui::Button(Look::kAgain, { 32, 28 })) g_prices->Refresh(); ImGui::EndDisabled(); ImGui::SetItemTooltip("Load the prices again");
+    Look::EndCard();
+    ImGui::Dummy({ 0, 2 });
+
+    static constexpr const char* names[] = { "Item level", "Required level", "Corrupted", "Mirrored" };
+    int known = 0; for (int i = 0; i < Learner::Count; ++i) known += g_game.learner.Known(static_cast<Learner::Field>(i)).has_value();
+    Look::Card("learn", Look::kLearn, "Teach it your items");
+    ImGui::SameLine(); ImGui::TextDisabled("%d of %d", known, static_cast<int>(Learner::Count));
+    ImGui::PushStyleColor(ImGuiCol_Text, Look::kDim);
+    ImGui::TextWrapped("Hover an item in your inventory or stash and press Ctrl+C. Do this for at least three items with different item levels, one of them corrupted. "
+                       "Until then white items are not searched, and other items are searched without their item level.");
+    ImGui::PopStyleColor();
+    if (ImGui::BeginTable("fields", 2)) {
+        for (int i = 0; i < Learner::Count; ++i) {
+            const auto f = static_cast<Learner::Field>(i); const bool is = g_game.learner.Known(f).has_value();
+            ImGui::TableNextColumn();
+            ImGui::TextColored(is ? Look::kGood : Look::kDim, "%s", is ? Look::kCheck : Look::kWait); ImGui::SameLine(); ImGui::TextUnformatted(names[i]);
+            if (!is) { ImGui::SameLine(); ImGui::TextDisabled("%d copied", g_game.learner.Samples(f)); }
+        }
+        ImGui::EndTable();
+    }
+    if (ImGui::Button("Start over")) g_game.learner.Forget();
+    ImGui::SetItemTooltip("Forget these and learn them again, after a game patch for example");
+    Look::EndCard();
+    ImGui::Dummy({ 0, 2 });
+    const auto up = g_updater->Get();
+    Look::Card("update", Look::kGet, "Updates", half);
+    if (!up.problem.empty()) ImGui::TextColored(Look::kBad, "%s", up.problem.c_str());
+    else if (up.ready) ImGui::TextColored(Look::kGold, "Version %s is ready", up.found.c_str());
+    else if (!up.found.empty()) ImGui::TextColored(Look::kGold, up.busy ? "Downloading version %s ..." : "Version %s is available", up.found.c_str());
+    else ImGui::TextColored(up.checked && !up.busy ? Look::kGood : Look::kDim, up.busy || !up.checked ? "Checking ..." : "Up to date");
+    if (up.ready) { if (Look::GoldButton("Restart and update")) g_restart = true; }
+    else if (!up.found.empty() && !up.busy) { if (Look::GoldButton("Update")) g_updater->Download(); }
+    else ImGui::TextDisabled("This is version %s", kVersion);
+    bool automatic = g_updater->automatic;
+    if (Look::Switch("automatic", &automatic)) { g_updater->automatic = automatic; SaveChoices(); if (automatic) g_updater->Check(); }
+    ImGui::SameLine(); ImGui::TextDisabled("Update automatically");
+    ImGui::SetCursorPos({ half - 46, 12 }); ImGui::BeginDisabled(up.busy); if (ImGui::Button(Look::kAgain, { 32, 28 })) g_updater->Check(); ImGui::EndDisabled(); ImGui::SetItemTooltip("Look for a new version now");
+    Look::EndCard();
+    ImGui::SameLine(0, 12);
+    Look::Card("keys", Look::kKeys, "Shortcut", half);
+    ImGui::TextUnformatted("Shift + F8"); ImGui::TextDisabled("opens and closes this window."); ImGui::TextDisabled("So does the icon next to the clock.");
+    Look::EndCard();
+}
+static void DrawMenu(bool overGame) {
+    const ImVec2 size = ImGui::GetIO().DisplaySize;
+    if (overGame) {
+        ImGui::SetNextWindowSize({ (std::min)(size.x, 1000.0f), (std::min)(size.y, 640.0f) }, ImGuiCond_FirstUseEver);
+        ImGui::SetNextWindowPos({ size.x / 2, size.y / 2 }, ImGuiCond_FirstUseEver, { .5f, .5f });
+        ImGui::SetNextWindowSizeConstraints({ (std::min)(size.x, 640.0f), (std::min)(size.y, 420.0f) }, size);
+    } else { ImGui::SetNextWindowSize(size); ImGui::SetNextWindowPos({ 0, 0 }); }
+    static int page = 0; if (g_testTab >= 0) page = g_testTab == 2 && !g_plugins[1].here ? 0 : g_testTab;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
+    const bool draw = ImGui::Begin(overGame ? "###menu" : "###program", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | (overGame ? 0 : ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings));
+    ImGui::PopStyleVar();
+    if (draw) {
+        const ImVec2 p = ImGui::GetWindowPos(), z = ImGui::GetWindowSize(); constexpr float side = 196;
+        ImDrawList* d = ImGui::GetWindowDrawList();
+        d->AddRectFilled({ p.x + 1, p.y + 1 }, { p.x + side, p.y + z.y - 1 }, ImGui::GetColorU32(Look::kSide), 11, ImDrawFlags_RoundCornersLeft);
+        d->AddLine({ p.x + side, p.y + 1 }, { p.x + side, p.y + z.y - 1 }, ImGui::GetColorU32(Look::kLine));
+        ImGui::SetCursorPos({ 12, 16 });
+        ImGui::BeginChild("side", { side - 24, z.y - 28 }, 0, ImGuiWindowFlags_NoScrollbar);
+        if (Look::logo) { const ImVec2 at = ImGui::GetCursorScreenPos(); ImGui::GetWindowDrawList()->AddImage(Look::logo, { at.x + 2, at.y }, { at.x + 34, at.y + 32 }); }
+        ImGui::SetCursorPos({ 44, 6 }); Look::Big("Market Pricer", 18);
+        ImGui::SetCursorPosY(54); ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2{ 0, 4 });
+        if (Look::Nav(Look::kHome, "Overview", page == 0, false)) page = 0;
+        if (Look::Nav(Look::kPrices, "Prices", page == 1, !g_plugins[0].on)) page = 1;
+        if (g_plugins[1].here) if (Look::Nav(Look::kFarm, "Farm Counter", page == 2, !g_plugins[1].on)) page = 2;
+        ImGui::PopStyleVar();
+        const bool bad = !g_game.Problem().empty();
+        ImGui::SetCursorPos({ 4, z.y - 28 - 62 });
+        if (ImGui::InvisibleButton("exit", { side - 32, 28 })) g_quit = true;
+        { const ImVec2 at = ImGui::GetItemRectMin(); const ImU32 col = ImGui::GetColorU32(ImGui::IsItemHovered() ? Look::kBad : Look::kDim); ImDrawList* e = ImGui::GetWindowDrawList(); e->AddText({ at.x + 11, at.y + 5 }, col, Look::kExit); e->AddText({ at.x + 41, at.y + 5 }, col, "Exit"); }
+        ImGui::SetCursorPos({ 15, z.y - 28 - 26 });
+        ImGui::PushFont(nullptr, 14); ImGui::TextColored(bad ? Look::kBad : g_frame.attached ? Look::kGood : Look::kDim, "%s", bad ? "Game not readable" : g_frame.attached ? "Game connected" : "No game yet");
+        ImGui::SameLine(side - 24 - ImGui::CalcTextSize(kVersion).x - 2); ImGui::TextDisabled("%s", kVersion); ImGui::PopFont();
+        ImGui::EndChild();
+
+        Plugin* const part = page ? &g_plugins[page - 1] : nullptr;
+        ImGui::SetCursorPos({ side + 22, 18 }); Look::Big(page == 0 ? "Overview" : page == 1 ? "Prices" : "Farm Counter", 24);
+        if (part && part->it) { ImGui::SameLine(0, 16); ImGui::SetCursorPosY(23); bool on = part->on; if (Look::Switch("on", &on)) { part->Switch(on); SaveChoices(); } ImGui::SetItemTooltip(on ? "Turn off" : "Turn on"); }
+        ImGui::SetCursorPos({ z.x - 46, 16 });
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{}); if (ImGui::Button(Look::kClose, { 32, 32 })) g_menu = false; ImGui::PopStyleColor(); ImGui::SetItemTooltip("Close (Shift+F8). It keeps running next to the clock.");
+        ImGui::SetCursorPos({ side + 22, 64 });
+        if (ImGui::BeginChild("page", { z.x - side - 36, z.y - 64 - 14 })) {
+            if (!part) DrawHome();
+            else if (!part->it) ImGui::TextWrapped("%s", part->problem.c_str());
+            else if (!part->on) ImGui::TextDisabled("This is turned off. Use the switch above to turn it on.");
+            else { ImGui::PushID(part->name.c_str()); part->Bind(); g_drawing = part->name; part->it->DrawSettings(); ImGui::PopID(); }
+        }
+        ImGui::EndChild();
+        // Without the game the page fills the program's own window: its top moves that.
+        if (!overGame && g_testGame.empty() && ImGui::IsMouseClicked(0) && ImGui::GetMousePos().y < 60 && !ImGui::IsAnyItemHovered()) g_drag = true;
+    }
+    ImGui::End();
+}
+// The league picked in the plugin's Market tab; "" for the current one.
+static std::string LeagueSetting() {
+    std::ifstream f(g_home / "Plugins" / "MarketPricer" / "config" / "settings.json", std::ios::binary);
+    const auto j = nlohmann::json::parse(f, nullptr, false);
+    if (!j.is_object() || !j.contains("market") || !j["market"].is_object()) return {};
+    return j["market"].value("league", std::string());
+}
+static void SavePicture(const std::wstring& file) {
+    ID3D11Texture2D *back = nullptr, *copy = nullptr;
+    if (FAILED(g_swap->GetBuffer(0, IID_PPV_ARGS(&back)))) return;
+    D3D11_TEXTURE2D_DESC d; back->GetDesc(&d); d.Usage = D3D11_USAGE_STAGING; d.BindFlags = 0; d.CPUAccessFlags = D3D11_CPU_ACCESS_READ; d.MiscFlags = 0;
+    g_device->CreateTexture2D(&d, nullptr, &copy); g_context->CopyResource(copy, back);
+    D3D11_MAPPED_SUBRESOURCE map{};
+    if (SUCCEEDED(g_context->Map(copy, 0, D3D11_MAP_READ, 0, &map))) {
+        std::ofstream f(fs::path(file), std::ios::binary); f << "P6\n" << d.Width << " " << d.Height << "\n255\n";
+        for (UINT y = 0; y < d.Height; ++y) for (UINT x = 0; x < d.Width; ++x) f.write(static_cast<const char*>(map.pData) + y * map.RowPitch + x * 4, 3);
+        g_context->Unmap(copy, 0);
+    }
+    copy->Release(); back->Release();
+}
+
+// Puts what the program carries inside itself into its own folder; what is there already stays.
+static bool Unpack(const fs::path& to) {
+    const HRSRC r = FindResourceW(nullptr, MAKEINTRESOURCEW(1), RT_RCDATA); const HGLOBAL h = r ? LoadResource(nullptr, r) : nullptr;
+    const char* at = h ? static_cast<const char*>(LockResource(h)) : nullptr;
+    if (!at) return false;
+    const auto number = [&] { uint32_t n; std::memcpy(&n, at, 4); at += 4; return n; };
+    for (uint32_t left = number(); left; --left) {
+        const uint32_t name = number(), size = number();
+        const fs::path file = to / std::string(at, name); const std::string_view data(at + name, size); at += name + size;
+        std::error_code ec;
+        if (fs::file_size(file, ec) == size && !ec) { std::ifstream f(file, std::ios::binary); std::string old(size, 0); if (f.read(old.data(), size) && old == data) continue; }
+        fs::create_directories(file.parent_path(), ec);
+        std::ofstream f(file, std::ios::binary | std::ios::trunc);
+        if (!f.write(data.data(), size) || !f.flush()) return false;
+    }
+    return true;
+}
+static ImTextureID Picture(HICON icon, int n) {
+    BITMAPINFO b{}; b.bmiHeader = { sizeof(BITMAPINFOHEADER), n, -n, 1, 32, BI_RGB };
+    void* bits = nullptr; const HDC dc = CreateCompatibleDC(nullptr); const HBITMAP map = CreateDIBSection(dc, &b, DIB_RGB_COLORS, &bits, nullptr, 0);
+    ID3D11ShaderResourceView* view = nullptr;
+    if (map && icon) {
+        const HGDIOBJ old = SelectObject(dc, map); DrawIconEx(dc, 0, 0, icon, n, n, 0, nullptr, DI_NORMAL); GdiFlush();
+        D3D11_TEXTURE2D_DESC d{}; d.Width = d.Height = n; d.MipLevels = d.ArraySize = 1; d.Format = DXGI_FORMAT_B8G8R8A8_UNORM; d.SampleDesc.Count = 1; d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        const D3D11_SUBRESOURCE_DATA data{ bits, static_cast<UINT>(n * 4), 0 }; ID3D11Texture2D* t = nullptr;
+        if (SUCCEEDED(g_device->CreateTexture2D(&d, &data, &t))) { g_device->CreateShaderResourceView(t, nullptr, &view); t->Release(); }
+        SelectObject(dc, old);
+    }
+    DeleteObject(map); DeleteDC(dc); if (icon) DestroyIcon(icon);
+    return reinterpret_cast<ImTextureID>(view);
+}
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+    int argc = 0; wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    std::wstring picture; ULONGLONG length = 0;
+    if (argc == 5 && !wcscmp(argv[1], L"--test")) { g_testGame = argv[2]; picture = argv[3]; length = wcstoull(argv[4], nullptr, 10) * 1000; }   // <process> <picture> <seconds>: nothing shows on the screen
+    const bool test = !g_testGame.empty();
+    HANDLE only = nullptr;
+    if (!test && (only = CreateMutexW(nullptr, TRUE, L"Local\\MarketPricerClient"), GetLastError() == ERROR_ALREADY_EXISTS)) { MessageBoxW(nullptr, L"Market Pricer is already running. Its icon is next to the clock; Shift+F8 opens it.", L"Market Pricer", MB_OK); return 0; }
+    wchar_t own[1024]{}; GetModuleFileNameW(nullptr, own, 1024); const fs::path self(own), beside = self.parent_path();
+    if (test) g_home = beside / "home";
+    else { wchar_t* local = nullptr; if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local))) g_home = fs::path(local) / "Market Pricer"; CoTaskMemFree(local); if (g_home.empty()) g_home = beside / "Market Pricer data"; }
+    std::error_code ec;
+    if (!fs::exists(g_home / "config", ec) && fs::exists(beside / "Plugins" / "MarketPricer", ec)) {   // started where 0.1.0 was: its settings and history come along
+        fs::create_directories(g_home, ec);
+        for (const char* part : { "Plugins", "config" }) fs::copy(beside / part, g_home / part, fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+    }
+    { fs::path old = self; old += L".old"; for (int i = 0; i < 20 && fs::exists(old, ec) && !fs::remove(old, ec); ++i) Sleep(100); }   // the version before an update
+    if (!Unpack(g_home)) { MessageBoxW(nullptr, (L"Market Pricer could not write its files to\n" + g_home.wstring()).c_str(), L"Market Pricer", MB_ICONERROR); return 1; }
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
+    g_game.o.Load(g_home / "data" / "offsets.txt");
+    g_game.texts.Load(g_home / "data");
+    g_game.learner.Load(g_home / "config" / "learned.txt");
+    if (!g_game.o["ingame_ui"] || !g_game.texts.Mods()) { MessageBoxW(nullptr, L"This copy of Market Pricer is damaged. Please get it again.", L"Market Pricer", MB_ICONERROR); return 1; }
+
+    WNDCLASSEXW c{ sizeof(c) }; c.lpfnWndProc = Proc; c.hInstance = instance; c.hCursor = LoadCursorW(nullptr, IDC_ARROW); c.lpszClassName = L"MarketPricerClient"; c.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
+    RegisterClassExW(&c);
+    const int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
+    g_window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW, c.lpszClassName, L"Market Pricer", WS_POPUP, (sw - 1010) / 2, (sh - 680) / 2, 1010, 680, nullptr, nullptr, instance, nullptr);
+    if (!g_window) return 1;
+    SetLayeredWindowAttributes(g_window, 0, 255, LWA_ALPHA);
+    const MARGINS glass{ -1, -1, -1, -1 }; DwmExtendFrameIntoClientArea(g_window, &glass);
+    if (!MakeDevice()) { MessageBoxW(nullptr, L"Direct3D 11 could not be started.", L"Market Pricer", MB_ICONERROR); return 1; }
+    if (!test) {
+        Tray(NIM_ADD);
+        if (!RegisterHotKey(g_window, kHotkey, MOD_SHIFT | MOD_NOREPEAT, VK_F8)) Log("warn", "Shift+F8 is taken by another program: use the icon next to the clock");
+        AddClipboardFormatListener(g_window);
+    }
+    IMGUI_CHECKVERSION(); ImGui::CreateContext(); Look::Apply();
+    ImGuiIO& io = ImGui::GetIO();
+    const std::string ini = [] { const auto u = (g_home / "config" / "window.ini").u8string(); return std::string(u.begin(), u.end()); }();
+    fs::create_directories(g_home / "config", ec);
+    io.IniFilename = test ? nullptr : ini.c_str();
+    io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+    wchar_t windows[MAX_PATH]{}; GetWindowsDirectoryW(windows, MAX_PATH);
+    if (const fs::path font = fs::path(windows) / "Fonts" / "segoeui.ttf"; fs::exists(font, ec)) io.Fonts->AddFontFromFileTTF(font.string().c_str(), 18.0f); else io.Fonts->AddFontDefault();
+    static std::string icons;   // Font Awesome 6, which the plugins draw their signs with
+    if (std::ifstream f(g_home / "data" / "icons.ttf", std::ios::binary); f) {
+        icons.assign(std::istreambuf_iterator<char>(f), {});
+        ImFontConfig how; how.MergeMode = true; how.FontDataOwnedByAtlas = false; how.PixelSnapH = true; how.GlyphMinAdvanceX = 18; how.GlyphOffset.y = 1;
+        io.Fonts->AddFontFromMemoryTTF(icons.data(), static_cast<int>(icons.size()), 15.0f, &how);
+    }
+    if (const fs::path font = fs::path(windows) / "Fonts" / "seguisb.ttf"; fs::exists(font, ec)) Look::bold = io.Fonts->AddFontFromFileTTF(font.string().c_str(), 18.0f);
+    Look::logo = Picture(static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, 0)), 32);
+    ImGui_ImplWin32_Init(g_window); ImGui_ImplDX11_Init(g_device, g_context);
+
+    g_prices = std::make_unique<Prices>(g_home / "config" / "poe_ninja.json");
+    g_prices->SetLeague(LeagueSetting());
+    {
+        std::ifstream f(g_home / "config" / "client.json", std::ios::binary);
+        const auto j = nlohmann::json::parse(f, nullptr, false);
+        if (j.is_object()) for (Plugin& p : g_plugins) p.on = j.value(p.name, true);
+        for (Plugin& p : g_plugins) {
+            const fs::path folder = g_home / "Plugins" / p.name;
+            p.here = fs::exists(folder / (p.name + ".dll"), ec);   // Farm Counter is not in every copy of the program
+            if (p.here && !p.Load(folder, g_device)) Log("error", p.problem);
+        }
+        g_updater = std::make_unique<Online::Updater>(g_home / "update", j.is_object() ? j.value("update", true) : true);
+    }
+    const HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::thread worker([&] { while (WaitForSingleObject(stop, 120) == WAIT_TIMEOUT) try { g_game.Scan(); } catch (const std::exception& e) { Log("error", e.what()); } });
+
+    const ULONGLONG start = GetTickCount64(); ULONGLONG saved = start; int frames = 0; bool shown = false, menuWas = false; RECT placed{};
+    for (; !g_quit;) {
+        for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) { TranslateMessage(&m); DispatchMessageW(&m); if (m.message == WM_QUIT) g_quit = true; }
+        if (test) g_menu = GetTickCount64() - start > length / 2;
+        FindGame();
+        // A new version goes in place while no game runs, or when asked to.
+        if (static ULONGLONG look = 0; GetTickCount64() > look) { look = GetTickCount64() + 1000; if (g_updater->automatic && !g_gameWindow && g_updater->Get().ready && !g_updater->Tried()) g_restart = true; }
+        if (g_restart) {
+            g_updater->Try();
+            if (Online::Replace(self, g_updater->File())) { Log("info", "updating to " + g_updater->Get().found); break; }
+            g_restart = false; Log("error", "the new version could not be put in place");
+            if (!test) MessageBoxW(g_window, (L"The new version could not be put in this folder. It is here:\n" + g_updater->File().wstring()).c_str(), L"Market Pricer", MB_OK);
+        }
+        // Over the game's picture, or in the middle of the screen while there is no game.
+        RECT r{}; POINT zero{};
+        const bool game = g_gameWindow && GetClientRect(g_gameWindow, &r) && r.right > 0 && !IsIconic(g_gameWindow);
+        if (game) { if (!test) ClientToScreen(g_gameWindow, &zero); OffsetRect(&r, zero.x, zero.y); } else r = { (sw - 1010) / 2, (sh - 680) / 2, (sw + 1010) / 2, (sh + 680) / 2 };
+        if (!EqualRect(&r, &placed)) { SetWindowPos(g_window, game ? HWND_TOPMOST : HWND_NOTOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE); placed = r; Target(static_cast<UINT>(r.right - r.left), static_cast<UINT>(r.bottom - r.top)); }
+        // Without the game an ordinary window with its place in the taskbar, over the game a layer on top of it.
+        if (static int over = -1; !test && over != static_cast<int>(game)) {
+            over = game; ShowWindow(g_window, SW_HIDE); shown = false; menuWas = false;
+            const LONG_PTR style = GetWindowLongPtrW(g_window, GWL_EXSTYLE);
+            SetWindowLongPtrW(g_window, GWL_EXSTYLE, game ? (style | WS_EX_TOOLWINDOW) & ~static_cast<LONG_PTR>(WS_EX_APPWINDOW) : (style | WS_EX_APPWINDOW) & ~static_cast<LONG_PTR>(WS_EX_TOOLWINDOW));
+            SetWindowPos(g_window, game ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        const HWND front = GetForegroundWindow();
+        const bool want = g_menu || (game && front == g_gameWindow);
+        if (!test && want != shown) { ShowWindow(g_window, want ? SW_SHOWNOACTIVATE : SW_HIDE); shown = want; }
+        SetClicks(g_menu);
+        if (menuWas && !g_menu) { if (!test && g_gameWindow && front == g_window) SetForegroundWindow(g_gameWindow); for (const Plugin& p : g_plugins) p.Save(); g_prices->SetLeague(LeagueSetting()); }
+        if (!menuWas && g_menu && !test) SetForegroundWindow(g_window);
+        menuWas = g_menu;
+        g_frame = g_game.Update(static_cast<float>(g_w), static_cast<float>(g_h));
+        g_places.known.clear();
+        if (GetTickCount64() - saved > 60000) { saved = GetTickCount64(); for (const Plugin& p : g_plugins) p.Save(); g_prices->SetLeague(LeagueSetting()); }
+        if (!want && !test && !g_frame.attached) { Sleep(100); continue; }   // with the game in the background the farm counter goes on
+
+        ImGui_ImplDX11_NewFrame(); ImGui_ImplWin32_NewFrame();
+        if (test) io.DisplaySize = { static_cast<float>(g_w), static_cast<float>(g_h) };
+        ImGui::NewFrame();
+        io.MouseDrawCursor = false;
+        for (const Plugin& p : g_plugins) p.Draw();   // also without the game: the plugins look for themselves
+        if (g_menu) DrawMenu(game);
+        ImGui::Render();
+        const float clear[4]{}; g_context->OMSetRenderTargets(1, &g_target, nullptr); g_context->ClearRenderTargetView(g_target, clear);
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        ++frames;
+        const ULONGLONG t = GetTickCount64() - start;
+        if (static bool copied = false; test && !copied && t > 1500) {   // <picture>_copied.txt: "x y text" lines, as if the player copied these items
+            copied = true;
+            std::ifstream f(fs::path(picture + L"_copied.txt"));
+            float x, y;
+            for (std::string line; f >> x >> y && std::getline(f, line);) { for (char& ch : line) if (ch == '|') ch = '\n'; g_game.Copied(line.substr(1), x, y); }
+        }
+        if (test) {   // the game's picture, then one of each tab
+            const int phase = t < length / 2 ? -1 : static_cast<int>((std::min)((t - length / 2) * 6 / length, ULONGLONG{ 2 }));
+            if (phase != g_testTab || t >= length) { SavePicture(picture + (g_testTab < 0 ? L"_game" : g_testTab == 0 ? L"_tab0" : g_testTab == 1 ? L"_tab1" : L"_tab2") + L".ppm"); g_testTab = phase; }
+            if (t >= length) g_quit = true;
+        }
+        if (g_drag) { g_drag = false; ReleaseCapture(); SendMessageW(g_window, WM_NCLBUTTONDOWN, HTCAPTION, 0); io.AddMouseButtonEvent(0, false); }
+        if (test) Sleep(15); else if (!want) Sleep(60); else if (g_swap->Present(1, 0) == DXGI_STATUS_OCCLUDED) Sleep(50);
+    }
+    if (test) {
+        const auto seen = g_game.Look(); const auto st = g_prices->Get();
+        std::ostringstream s; s << "frames " << frames << ", scan " << seen->ms << " ms, nodes " << seen->nodes << ", entities " << seen->entities << ", prices " << st.count << ' ' << st.league << ' ' << st.problem << "\narea " << g_frame.areaId << " level " << g_frame.level << " town " << g_frame.town << " controller " << g_frame.controller << "\n";
+        for (const Bag& b : seen->bags) s << "bag " << b.id << ": " << b.items.size() << " items\n";
+        s << "monsters " << seen->monsters.size() << " stash " << seen->stash << " hash " << g_frame.areaHash << "\n";
+        for (const Grid& g : seen->grids) for (const Tile& t2 : g.tiles) s << "inventory " << g.id << ": " << t2.item.base << " | " << t2.item.unique << " | rarity " << t2.item.rarity << " identified " << t2.item.identified << " stack " << t2.item.stack << " level " << t2.item.level << " at " << t2.rect.x << "," << t2.rect.y << " " << t2.rect.w << "x" << t2.rect.h << "\n";
+        const auto ses = g_game.Now();
+        for (const Drop& d : seen->drops) { const auto i = ReadItem(d.inner); float x = 0, y = 0; g_game.ToScreen(g_frame, d.x, d.y, d.z, x, y); s << "ground: " << (i ? i->base + " | " + i->unique : "?") << " at " << x << "," << y << "\n"; }
+        for (const Grid& g : seen->grids) for (const Tile& t2 : g.tiles) for (const auto& m : ses ? g_game.Mods(ses->mem, t2.item.at) : std::vector<Game::Rolled>()) {
+            s << "  " << t2.item.base << ": " << m.id << " -> ";
+            if (m.type) for (const ModLine& l : m.type->lines) s << Texts::Fill(l, l.first >= 0 && l.first < (int)m.values.size() ? (float)m.values[l.first] : 0, l.second >= 0 && l.second < (int)m.values.size() ? (float)m.values[l.second] : 0) << " / ";
+            s << "\n";
+        }
+        std::ofstream(fs::path(picture + L".txt"), std::ios::binary) << s.str();
+    }
+    ShowWindow(g_window, SW_HIDE);
+    if (!test) Tray(NIM_DELETE);
+    SetEvent(stop); worker.join(); CloseHandle(stop);
+    for (Plugin& p : g_plugins) p.Unload();
+    g_prices.reset(); g_updater.reset();
+    ImGui_ImplDX11_Shutdown(); ImGui_ImplWin32_Shutdown(); ImGui::DestroyContext();
+    if (g_target) g_target->Release();
+    g_swap->Release(); g_context->Release(); g_device->Release();
+    DestroyWindow(g_window);
+    if (g_restart) {
+        if (only) CloseHandle(only);
+        STARTUPINFOW si{ sizeof(si) }; PROCESS_INFORMATION pi{}; std::wstring line = GetCommandLineW();
+        if (CreateProcessW(self.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+    }
+    return 0;
+}
