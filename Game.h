@@ -106,7 +106,7 @@ private:
 
 class Game {
 public:
-    static constexpr int kInventory = 1, kStash = 27, kRitual = 10001, kShop = 10003, kBox = 10004, kMerchant = 10100;
+    static constexpr int kInventory = 1, kDevice = 14, kStash = 27, kRitual = 10001, kShop = 10003, kBox = 10004, kMerchant = 10100;
 
     struct Session { Memory mem; Addr states = 0, counter = 0, cull = 0; };
     using Ses = std::shared_ptr<const Session>;
@@ -379,6 +379,16 @@ public:
             seen->nodes += looked;
             if (const auto it = other.find(kMerchant); it != other.end()) grids[kMerchant] = std::move(it->second);
         }
+        // The map device opens where the stash does. A few waystones or tablets and nothing else: the device.
+        if (const auto it = grids.find(kStash); it != grids.end() && it->second.tiles.size() <= 4 && std::all_of(it->second.tiles.begin(), it->second.tiles.end(), [](const Tile& t) {
+                return t.item.path.starts_with("Metadata/Items/Maps/") || t.item.path.starts_with("Metadata/Items/TowerAugment/"); })) {
+            Grid g = std::move(it->second);
+            grids.erase(it);
+            g.id = kDevice;
+            grids.insert_or_assign(kDevice, std::move(g));
+        }
+        const auto other = [](const auto& p) { return p.first == kDevice || (p.first > 16 && p.first < kRitual && p.first != kStash && p.first != 102 && (p.first < 80 || p.first > 89)); };   // not what is worn
+        seen->stash = grids.count(kStash) || (seen->stash && std::none_of(grids.begin(), grids.end(), other));
         for (auto& [id, g] : grids) if (!g.tiles.empty()) seen->grids.push_back(std::move(g));
         Carried(m, f, *seen);
         Entities(m, f, *seen);
@@ -445,7 +455,8 @@ private:
         }
         return Ui(m, at).Visible() ? at : 0;
     }
-    // Which inventory an item lies in, by the character's own lists: 1 the backpack, 2 to 12 what is worn.
+    // Which inventory an item lies in, by the character's own lists: 1 the backpack, 2 to 12 what is worn. Of the later
+    // ones only the small ones, such as the map device's and the skill gems': the large ones can be stash tabs.
     std::unordered_map<Addr, int> Owners(const Memory& m, const Frame& f) const {
         struct Row { int32_t id, pad; Addr first, second; };
         std::unordered_map<Addr, int> out;
@@ -454,7 +465,7 @@ private:
         for (const Row& r : m.Vector<Row>(players[0] + o["player_inventories"], 512)) {
             if (r.id < 1 || r.id > 120 || !Sane(r.first)) continue;
             int box[2]{};
-            if (!m.Read(r.first + o["inventory_size"], box, sizeof(box)) || box[0] < 1 || box[1] < 1 || box[0] * box[1] > 1200) continue;
+            if (!m.Read(r.first + o["inventory_size"], box, sizeof(box)) || box[0] < 1 || box[1] < 1 || box[0] * box[1] > 1200 || (r.id > 26 && (r.id == kStash || box[0] * box[1] > 9))) continue;
             for (const Addr entry : m.Vector<Addr>(r.first + o["inventory_items"], 1200)) if (const Addr item = Sane(entry) ? m.Ptr(entry) : 0) out[item] = r.id;
         }
         return out;
@@ -506,8 +517,8 @@ private:
             if (!item) continue;
             items.insert(at);
             const auto own = owners.find(at);
-            Grid& g = grids[own != owners.end() && own->second <= 26 ? own->second : id];
-            g.id = own != owners.end() && own->second <= 26 ? own->second : id;
+            Grid& g = grids[own != owners.end() ? own->second : id];
+            g.id = own != owners.end() ? own->second : id;
             if (!seen) { g.tiles.push_back({ *item, {}, cell }); continue; }
             if (g.rect.w <= 0) g.rect = r;
             else { const float right = (std::max)(g.rect.Right(), r.Right()), bottom = (std::max)(g.rect.Bottom(), r.Bottom()); g.rect.x = (std::min)(g.rect.x, r.x); g.rect.y = (std::min)(g.rect.y, r.y); g.rect.w = right - g.rect.x; g.rect.h = bottom - g.rect.y; }

@@ -95,6 +95,15 @@ int main(int argc, char** argv) {
     // A stash list that scrolls: 2000 high in a window of 1000, the bar's handle half way down.
     const P frame = Ui(left, 27, 200, 936, 1000); Ui(frame, 0, 0, 10, 10); const P content = Ui(frame, 0, 0, 900, 2000), bar = Ui(frame, 905, 0, 20, 1000); Ui(bar, 2, 250, 16, 500);
     Tile(content, 0, 0, 1, 1, chaos); Tile(content, 0, 8, 1, 1, chaos); Tile(content, 2, 9, 1, 1, unknown); Tile(content, 4, 9, 1, 1, plain); Tile(content, 5, 9, 1, 1, ring); Tile(content, 1, 24, 1, 1, divine);   // the last out of view
+    // "device": the map device stands where the stash does; "device2": in an inventory of the character; "gems": the skill gems.
+    const Thing map{ L"Metadata/Items/Maps/MapKeyTier15", L"Waystone (Tier 15)", 2, true, 1, 80 }, tablet{ L"Metadata/Items/TowerAugment/BreachAugment", L"Breach Tablet", 1, true, 1, 80 };
+    const bool device2 = argc > 1 && !std::strcmp(argv[1], "device2"), device = device2 || (argc > 1 && !std::strcmp(argv[1], "device")), gems = argc > 1 && !std::strcmp(argv[1], "gems");
+    std::vector<P> slotted;
+    if (device || gems) {
+        PutVec(left + 0x10, std::vector<P>{}); const P slots = Ui(left, 300, 700, 400, 200);
+        for (int i = 0; i < 3; ++i) { const P e = New(0x20); Put(e, Tile(slots, i, 0, 1, 1, gems ? divine : i ? tablet : map)); slotted.push_back(e); }
+        if (device) slotted.pop_back(), Tile(slots, 0, 1, 1, 1, tablet);
+    }
     if (!controller) { Put(root + 0x710, left); Put(root + 0x718, right); }
     // The Ritual window: the 13th child of the 80th child.
     P ritual = 0; for (int i = 2; i <= 80; ++i) ritual = Ui(root, 1000, 300, 700, 500, i == 80); P grid = 0; for (int i = 0; i <= 13; ++i) grid = Ui(ritual, 50, 100, 600, 300, i == 13);
@@ -125,7 +134,9 @@ int main(int argc, char** argv) {
     const P area = New(), server = New(), player = New(), bagList = New(0x300), wornList = New(0x300), hand = New(0x300);
     Put<uint8_t>(area + 0xD0, 79); Put(area + 0x5C8, server); PutVec(server + 0x48, std::vector<P>{ player });
     const int one[2]{ 1, 1 }; std::memcpy(reinterpret_cast<void*>(wornList + 0x150), one, 8); const P entry = New(0x20); Put(entry, belt); PutVec(wornList + 0x170, std::vector<P>{ entry });
-    struct Row { int id, pad; P a, b; }; PutVec(player + 0x320, std::vector<Row>{ { 1, 0, bagList, bagList - 16 }, { 11, 0, wornList, wornList - 16 }, { 13, 0, hand, hand - 16 } });
+    struct Row { int id, pad; P a, b; }; std::vector<Row> lists{ { 1, 0, bagList, bagList - 16 }, { 11, 0, wornList, wornList - 16 }, { 13, 0, hand, hand - 16 } };
+    if (device2 || gems) { const P list = New(0x300); const int three[2]{ static_cast<int>(slotted.size()), 1 }; std::memcpy(reinterpret_cast<void*>(list + 0x150), three, 8); PutVec(list + 0x170, slotted); lists.push_back({ 110, 0, list, list - 16 }); }
+    PutVec(player + 0x320, lists);
     const int size[2]{ 12, 5 }; std::memcpy(reinterpret_cast<void*>(bagList + 0x150), size, 8); PutVec(bagList + 0x170, carried); std::memcpy(reinterpret_cast<void*>(hand + 0x150), one, 8); PutVec(hand + 0x170, std::vector<P>{ 0 });
     // Three drops and a monster in the tree of entities.
     const P head2 = New(0x40); Put<uint8_t>(head2 + 0x19, 1); Put(area + 0x750, head2); P up = head2;
