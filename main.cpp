@@ -952,7 +952,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             if (down) { io.AddMouseButtonEvent(0, false); down = false; }
             else if (!what && !(play >> due >> what >> x >> y)) what = 0;
             if (what && GetTickCount64() - start >= due) {
-                if (what == 'k') { DWORD pid = 0; for (HWND keys = nullptr; pid != GetCurrentProcessId() && (keys = FindWindowExW(HWND_MESSAGE, keys, L"STATIC", L"MarketPricerKeys"));) if (GetWindowThreadProcessId(keys, &pid); pid == GetCurrentProcessId()) PostMessageW(keys, WM_HOTKEY, x, 0); }
+                if (what == 'f' || what == 'g') SetEnvironmentVariableA(what == 'f' ? "MARKET_TEST_KEY" : "MARKET_TEST_PAD", std::to_string(x).c_str());   // held from here on; 0 lets go
+                else if (what == 'k') { DWORD pid = 0; for (HWND keys = nullptr; pid != GetCurrentProcessId() && (keys = FindWindowExW(HWND_MESSAGE, keys, L"STATIC", L"MarketPricerKeys"));) if (GetWindowThreadProcessId(keys, &pid); pid == GetCurrentProcessId()) PostMessageW(keys, WM_HOTKEY, x, 0); }
                 else io.AddMousePosEvent(static_cast<float>(x), static_cast<float>(y));
                 if (what == 'c') { io.AddMouseButtonEvent(0, true); down = true; }
                 what = 0;

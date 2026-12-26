@@ -51,8 +51,9 @@ static P Make(const Thing& t) {
     return Entity(t.path, parts);
 }
 // An element of the interface. Positions are in the game's own units (1600 high).
+static P g_manager = 0;   // of the interface: knows whose tooltip shows
 static P Ui(P parent, float x, float y, float w, float h, bool visible = true) {
-    const P e = New(); Put(e + 8, e); Put(e + 0xB8, parent); Put(e + 0x100, x); Put(e + 0x104, y); Put(e + 0x118, 1.0f); Put<uint8_t>(e + 0x172, 2); Put(e + 0x270, w); Put(e + 0x274, h); Put<uint32_t>(e + 0x168, visible ? 1u << 11 : 0u);
+    const P e = New(); if (!g_manager) g_manager = New(0x1000); Put(e + 0x90, g_manager); Put(e + 8, e); Put(e + 0xB8, parent); Put(e + 0x100, x); Put(e + 0x104, y); Put(e + 0x118, 1.0f); Put<uint8_t>(e + 0x172, 2); Put(e + 0x270, w); Put(e + 0x274, h); Put<uint32_t>(e + 0x168, visible ? 1u << 11 : 0u);
     if (parent) { P* v = reinterpret_cast<P*>(parent + 0x10); std::vector<P> kids(reinterpret_cast<P*>(v[0]), reinterpret_cast<P*>(v[1])); kids.push_back(e); PutVec(parent + 0x10, kids); }
     return e;
 }
@@ -94,7 +95,7 @@ int main(int argc, char** argv) {
     Ui(bag, 0, 0, 50, 50, false);
     // A stash list that scrolls: 2000 high in a window of 1000, the bar's handle half way down.
     const P frame = Ui(left, 27, 200, 936, 1000); Ui(frame, 0, 0, 10, 10); const P content = Ui(frame, 0, 0, 900, 2000), bar = Ui(frame, 905, 0, 20, 1000); Ui(bar, 2, 250, 16, 500);
-    Tile(content, 0, 0, 1, 1, chaos); Tile(content, 0, 8, 1, 1, chaos); Tile(content, 2, 9, 1, 1, unknown); Tile(content, 4, 9, 1, 1, plain); Tile(content, 5, 9, 1, 1, ring); Tile(content, 1, 24, 1, 1, divine);   // the last out of view
+    Tile(content, 0, 0, 1, 1, chaos); Tile(content, 0, 8, 1, 1, chaos); Tile(content, 2, 9, 1, 1, unknown); Tile(content, 4, 9, 1, 1, plain); { const P e = Ui(content, 5 * 78.f, 9 * 78.f, 78, 78); Put(e + 0x4E0, Make(ring)); if (controller) Put(g_manager + 0x850, e); } Tile(content, 1, 24, 1, 1, divine);   // the last out of view
     // "device": the map device stands where the stash does; "device2": in an inventory of the character; "gems": the skill gems.
     const Thing map{ L"Metadata/Items/Maps/MapKeyTier15", L"Waystone (Tier 15)", 2, true, 1, 80 }, tablet{ L"Metadata/Items/TowerAugment/BreachAugment", L"Breach Tablet", 1, true, 1, 80 };
     const bool device2 = argc > 1 && !std::strcmp(argv[1], "device2"), device = device2 || (argc > 1 && !std::strcmp(argv[1], "device")), gems = argc > 1 && !std::strcmp(argv[1], "gems");
