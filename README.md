@@ -17,6 +17,12 @@ Currency and most uniques are priced at once from poe.ninja. The currency pictur
 
 Settings are kept in `%LOCALAPPDATA%\Market Pricer`.
 
+## Price check window
+
+Hover an item in an open inventory, stash, shop or merchant tab and press **Ctrl + E**. A window opens with the item's modifiers: tick the ones that matter, set the lowest and highest numbers, choose how many of them an item must have, and press Search. It shows what sellers ask, the cheapest first, and can open the same search on the trade site. Esc closes it.
+
+The shortcut is on the Prices page, in the Market tab. Only one program can use a shortcut: if PoE Fixer has the same one, change it in one of them.
+
 ## Updates
 
 The program looks for a new version here on GitHub, tells you, and puts it in place while the game is not running or when you press Update. The switch is on the Overview page. After a game patch prices can be wrong or missing until there is a new version.

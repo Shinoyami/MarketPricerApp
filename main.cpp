@@ -41,6 +41,7 @@ static HWND Front() { return g_trial ? static_cast<HWND>(GetPropW(g_window, L"fr
 static ULONGLONG g_left = 0;                    // when another program was brought to the front
 static Game::Frame g_frame;
 static int g_testTab = -1;
+static std::unordered_map<void*, bool> g_layer;   // the plugins that show a window to click on over the game
 static std::string g_drawing;          // the plugin that draws now
 static std::mutex g_logLock;
 
@@ -413,6 +414,7 @@ static HostAbi MakeHost(ID3D11Device* device) {
         return int32_t{ 1 };
     };
     h.info_window_end = [](void*) { ImGui::End(); };
+    h.overlay.set_wants_overlay_input = [](void* plugin, int32_t on) { g_layer[plugin] = on != 0; };
     h.get_ui_language = [](char* code, int32_t n, uint64_t* revision) { if (revision) *revision = 1; if (!code || n < 3) return int32_t{ 0 }; strcpy_s(code, n, "en"); return int32_t{ 2 }; };
     h.get_game_language = [](char* code, int32_t n, char* csd, int32_t m, uint64_t* revision) { if (revision) *revision = 1; if (!code || !csd || n < 3 || m < 8) return int32_t{ 0 }; strcpy_s(code, n, "en"); strcpy_s(csd, m, "English"); return int32_t{ 1 }; };
     return h;
@@ -446,7 +448,7 @@ struct Plugin {
     }
     void Bind() const { Get<void (*)(PluginSDK::Plugin*, void*)>("PluginSDK_BindImGui")(it, ImGui::GetCurrentContext()); }
     void Save() const { if (it && on) it->SaveSettings(); }
-    void Switch(bool to) { if (!it || to == on) return; Bind(); if (!to) { it->SaveSettings(); it->OnDisable(); } on = to; if (to) it->OnEnable(g_frame.attached); }
+    void Switch(bool to) { if (!it || to == on) return; Bind(); if (!to) { it->SaveSettings(); it->OnDisable(); g_layer.clear(); } on = to; if (to) it->OnEnable(g_frame.attached); }
     void Draw() const { if (!it || !on) return; Bind(); g_drawing = name; it->DrawUI(); }
     void Unload() {
         if (it) { if (on) { it->SaveSettings(); it->OnDisable(); } Get<void (*)(PluginSDK::Plugin*)>("DestroyPlugin")(it); it = nullptr; }
@@ -496,8 +498,9 @@ static bool MakeDevice() {
         if (SUCCEEDED(D3D11CreateDeviceAndSwapChain(nullptr, type, nullptr, 0, want, 2, D3D11_SDK_VERSION, &d, &g_swap, &g_device, nullptr, &g_context))) { Target(0, 0); return true; }
     return false;
 }
-static void SetClicks(bool on) {   // with the menu closed every click goes to the game
-    const LONG_PTR style = GetWindowLongPtrW(g_window, GWL_EXSTYLE), want = on ? style & ~static_cast<LONG_PTR>(WS_EX_TRANSPARENT | WS_EX_NOACTIVATE) : style | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+static bool Layer() { return std::any_of(g_layer.begin(), g_layer.end(), [](const auto& p) { return p.second; }); }
+static void SetClicks(bool on, bool layer) {   // with the menu closed every click goes to the game, but for those on a plugin's window: the game stays in front then
+    const LONG_PTR style = GetWindowLongPtrW(g_window, GWL_EXSTYLE), none = WS_EX_TRANSPARENT | WS_EX_NOACTIVATE, want = (style & ~none) | (on ? 0 : layer ? WS_EX_NOACTIVATE : none);
     if (style != want) SetWindowLongPtrW(g_window, GWL_EXSTYLE, want);
 }
 static void Tray(DWORD what) {
@@ -531,7 +534,7 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM a, LPARAM b) {
         if (!g_pickBad) { g_key = key; g_mods = mods; g_pick = false; SaveChoices(); }
         return 0;
     }
-    if (g_menu && ImGui::GetCurrentContext() && ImGui_ImplWin32_WndProcHandler(w, m, a, b)) return 1;
+    if ((g_menu || Layer()) && ImGui::GetCurrentContext() && ImGui_ImplWin32_WndProcHandler(w, m, a, b)) return 1;
     switch (m) {
     case WM_HOTKEY: g_menu = !g_menu; return 0;
     case WM_CLIPBOARDUPDATE: OnClipboard(); return 0;
@@ -928,7 +931,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             if (key && (!take || key != g_key || mods != g_mods)) { UnregisterHotKey(g_window, kHotkey); key = 0; again = 0; }
             if (take && !key && GetTickCount64() >= again) { if (RegisterHotKey(g_window, kHotkey, g_mods | MOD_NOREPEAT, g_key)) { key = g_key; mods = g_mods; } else again = GetTickCount64() + 2000; g_keyTaken = !key; }
         }
-        SetClicks(g_menu);
+        const bool layer = game && !g_menu && Layer();
+        SetClicks(g_menu, layer && io.WantCaptureMouse);
         if (menuWas && !g_menu) { if (!test && g_gameWindow && front == g_window) SetForegroundWindow(g_gameWindow); for (const Plugin& p : g_plugins) p.Save(); g_prices->SetLeague(LeagueSetting()); }
         if (!menuWas && g_menu && !test && want) SetForegroundWindow(g_window);
         menuWas = g_menu;
@@ -938,6 +942,22 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         if (!want && !test && !g_frame.attached) { Sleep(100); continue; }   // with the game in the background the farm counter goes on
 
         ImGui_ImplDX11_NewFrame(); ImGui_ImplWin32_NewFrame();
+        if (game && !g_menu && !test) {   // the game has the mouse: where it is, for the plugins' windows
+            POINT at{}; bool here = GetCursorPos(&at) && PtInRect(&r, at);
+            if (g_trial) if (const auto told = reinterpret_cast<uintptr_t>(GetPropW(g_window, L"mouse"))) { at = { r.left + static_cast<LONG>(told & 0xFFFF), r.top + static_cast<LONG>(told >> 16) }; here = true; }
+            if (here) io.AddMousePosEvent(static_cast<float>(at.x - r.left), static_cast<float>(at.y - r.top)); else io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+        }
+        if (test) {   // <picture>_play.txt: "ms m|c x y" (mouse, click) and "ms k key 0" (a key of the price check) lines, as if a player did it
+            static std::ifstream play(fs::path(picture + L"_play.txt")); static ULONGLONG due = 0; static char what = 0; static int x = 0, y = 0; static bool down = false;
+            if (down) { io.AddMouseButtonEvent(0, false); down = false; }
+            else if (!what && !(play >> due >> what >> x >> y)) what = 0;
+            if (what && GetTickCount64() - start >= due) {
+                if (what == 'k') { DWORD pid = 0; for (HWND keys = nullptr; pid != GetCurrentProcessId() && (keys = FindWindowExW(HWND_MESSAGE, keys, L"STATIC", L"MarketPricerKeys"));) if (GetWindowThreadProcessId(keys, &pid); pid == GetCurrentProcessId()) PostMessageW(keys, WM_HOTKEY, x, 0); }
+                else io.AddMousePosEvent(static_cast<float>(x), static_cast<float>(y));
+                if (what == 'c') { io.AddMouseButtonEvent(0, true); down = true; }
+                what = 0;
+            }
+        }
         if (test) io.DisplaySize = { static_cast<float>(g_w), static_cast<float>(g_h) };
         ImGui::NewFrame();
         io.MouseDrawCursor = false;
