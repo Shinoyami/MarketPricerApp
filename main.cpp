@@ -1004,7 +1004,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         s << "monsters " << seen->monsters.size() << " stash " << seen->stash << " hash " << g_frame.areaHash << "\n";
         for (const Grid& g : seen->grids) for (const Tile& t2 : g.tiles) s << "inventory " << g.id << ": " << t2.item.base << " | " << t2.item.unique << " | rarity " << t2.item.rarity << " identified " << t2.item.identified << " stack " << t2.item.stack << " level " << t2.item.level << " at " << t2.rect.x << "," << t2.rect.y << " " << t2.rect.w << "x" << t2.rect.h << "\n";
         const auto ses = g_game.Now();
+        const auto jewel = [&](const Item& i) {   // a jewel wherever it lies, with its modifiers
+            if (i.path.find("Jewel") == std::string::npos) return;
+            s << "jewel " << i.base << " | " << i.unique << " | rarity " << i.rarity << "\n";
+            for (const auto& m : g_game.Mods(ses->mem, i.at)) { s << "    " << m.list << " " << m.id; for (const int v : m.values) s << " " << v; s << "\n"; }
+        };
+        if (ses) for (const Bag& b : seen->bags) for (const Item& i : b.items) jewel(i);
         if (ses) for (const Bag& b : g_game.Tabs(ses->mem, g_frame)) {
+            for (const Item& i : b.items) jewel(i);
             float worth = 0; int priced = 0;
             for (const Item& i : b.items) { PriceResultAbi p; if (PriceOf(i.unique.empty() ? i.base : i.unique, p)) { worth += p.chaos * i.stack; ++priced; } }
             s << "tab " << b.id << ": " << b.w << "x" << b.h << ", " << b.items.size() << " items, " << priced << " listed, " << worth << " chaos\n";
