@@ -36,6 +36,25 @@ inline void Apply() {
     c[ImGuiCol_TableHeaderBg] = white(.05f); c[ImGuiCol_TableBorderStrong] = c[ImGuiCol_TableBorderLight] = kLine; c[ImGuiCol_TableRowBgAlt] = white(.025f);
     c[ImGuiCol_PlotHistogram] = kGold; c[ImGuiCol_TextSelectedBg] = Fade(kGold, .35f); c[ImGuiCol_NavCursor] = kGold;
 }
+// The Farm Counter's windows are laid out for small letters, narrow gaps and nearly square corners.
+struct Tight {
+    explicit Tight(bool on) : m_on(on), m_was(ImGui::GetStyle()) {
+        if (!on) return;
+        ImGuiStyle& s = ImGui::GetStyle();
+        s.WindowPadding = { 8, 8 }; s.FramePadding = { 6, 3 }; s.ItemSpacing = { 8, 4 }; s.ItemInnerSpacing = { 5, 4 }; s.CellPadding = { 5, 2 }; s.SeparatorTextPadding = { 0, 4 };
+        s.WindowRounding = 5; s.ChildRounding = 4; s.FrameRounding = 3; s.PopupRounding = 4; s.IndentSpacing = 16;
+        s.Colors[ImGuiCol_DragDropTarget] = kGold;   // what the plugin takes as the accent
+        ImGui::PushFont(nullptr, 15.0f);
+    }
+    ~Tight() {
+        if (!m_on) return;
+        ImGui::PopFont();
+        const float scale = ImGui::GetStyle().FontSizeBase; ImGui::GetStyle() = m_was; ImGui::GetStyle().FontSizeBase = scale;
+    }
+    Tight(const Tight&) = delete; Tight& operator=(const Tight&) = delete;
+private:
+    bool m_on; ImGuiStyle m_was;
+};
 inline void Big(const char* text, float size, ImVec4 color = kText) { ImGui::PushFont(bold, size); ImGui::TextColored(color, "%s", text); ImGui::PopFont(); }
 // 0 to 1 and back over a moment
 inline float Slide(ImGuiID id, bool to) {

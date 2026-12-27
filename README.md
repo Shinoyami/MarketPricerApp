@@ -13,7 +13,7 @@ Prices for Path of Exile 2 items, drawn over the game: inventory, stash, your me
 3. **Insert** opens the window and sends it to the tray, in the game and in the window itself. Another key can be chosen on the Overview page. The icon next to the clock does the same.
 4. Once: hover at least three items with different item levels, one of them corrupted, and press Ctrl+C on each. Until then white items are not searched, and other items are searched without their item level.
 
-Currency and unidentified uniques are priced at once from poe.ninja. The currency pictures come from the game's own server, once. Everything else is searched on the trade site, one item at a time.
+Currency and unidentified uniques are priced at once from poe.ninja. The currency pictures come from the game's own server, once. Everything else is searched on the trade site when you ask for it, one item at a time.
 
 Settings are kept in `%LOCALAPPDATA%\Market Pricer`.
 
@@ -23,11 +23,15 @@ Hover an item, or select it with the controller, in an open inventory, stash, sh
 
 The shortcut is on the Prices page, in the Market tab. Only one program can use a shortcut: if PoE Fixer has the same one, change it in one of them.
 
-## Search an item first
+## Instant price check
 
-Items wait in one queue and are searched one by one, at least 2 seconds apart. Hover an item and press **F5** (with a controller: select it and press the **left stick in**, L3) and it is searched before all the others, without the 2 seconds. That also works for items the options skip, for prices you want to renew, and with the automatic search off. The trade site's own limits still count: 30 searches in 5 minutes and 600 in 6 hours. When most of the 600 are used, the other items go on slowly, one every few minutes, and a note above the backpack says so.
+Hover an item and press **F5** (with a controller: select it and press the **left stick in**, L3), or press the **Instant price check** button above the backpack and rest the cursor on an item. It is searched with all its modifiers, before everything else that waits. An item that has a price already is searched again. Unique jewels that grant passives, such as Pale Sovereign's Demand, Flesh Crucible or From Nothing, are searched by those passives only, not by their numbers. If the trade site gives no price, a short message says why.
 
-The key and the controller buttons are on the Prices page, in the Market tab. The game gets them too, so choose some it does not use. The controller needs to be one that Windows sees as an Xbox controller.
+The key and the controller buttons are in the Market tab. The game gets them too, so choose some it does not use. The controller needs to be one that Windows sees as an Xbox controller.
+
+## Price check inventory
+
+Press **Price check inventory** above the backpack, or **F9**: every item the price list does not know is searched, one after the other, but no waystones. You can close the inventory right after, the search goes on.
 
 ## Scan the stash
 

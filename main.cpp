@@ -400,6 +400,19 @@ static HostAbi MakeHost(ID3D11Device* device) {
     };
     h.log.log = [](const char* level, const char* text) { Log(level, text); };
     h.prices.lookup_price = [](const char* name, PriceResultAbi* o) { return static_cast<int32_t>(PriceOf(name ? name : "", *o)); };
+    h.lookup_price_icon = [](const char* name, char* path, int32_t n) {   // in a copy that has pictures: Resources/images/prices, by names.txt
+        static const auto files = [] {
+            std::unordered_map<std::string, std::string> all;
+            const fs::path folder = g_home / "Resources" / "images" / "prices";
+            std::ifstream f(folder / "names.txt", std::ios::binary);
+            for (std::string line; std::getline(f, line);) if (const size_t tab = line.find('\t'); tab != std::string::npos) { const auto u = (folder / line.substr(tab + 1)).u8string(); all[line.substr(0, tab)] = std::string(u.begin(), u.end()); }
+            return all;
+        }();
+        const auto it = name ? files.find(Texts::Lower(name)) : files.end();
+        if (it == files.end() || !path || n <= static_cast<int32_t>(it->second.size())) return int32_t{ 0 };
+        std::memcpy(path, it->second.c_str(), it->second.size() + 1);
+        return int32_t{ 1 };
+    };
     h.prices.get_rates = [](float* d, float* e) { const auto s = g_prices->Get(); *d = static_cast<float>(s.divine); *e = static_cast<float>(s.exalted); };
     h.prices.get_status = [](PriceStatusAbi* o) { const auto s = g_prices->Get(); *o = {}; o->loaded = s.count > 0; o->total_items = static_cast<int32_t>(s.count); o->divine_in_chaos = static_cast<float>(s.divine); o->exalted_in_chaos = static_cast<float>(s.exalted); o->cats_ok = s.count > 0; o->cats_pending = s.busy && !s.count; };
     h.get_prices_revision = [] { return 1 + g_prices->Get().revision; };
@@ -464,7 +477,7 @@ struct Plugin {
     void Bind() const { Get<void (*)(PluginSDK::Plugin*, void*)>("PluginSDK_BindImGui")(it, ImGui::GetCurrentContext()); }
     void Save() const { if (it && on) it->SaveSettings(); }
     void Switch(bool to) { if (!it || to == on) return; Bind(); if (!to) { it->SaveSettings(); it->OnDisable(); g_layer.clear(); } on = to; if (to) it->OnEnable(g_frame.attached); }
-    void Draw() const { if (!it || !on) return; Bind(); g_drawing = name; it->DrawUI(); }
+    void Draw() const { if (!it || !on) return; Bind(); g_drawing = name; const Look::Tight tight(name == "FarmCounter"); it->DrawUI(); }
     void Unload() {
         if (it) { if (on) { it->SaveSettings(); it->OnDisable(); } Get<void (*)(PluginSDK::Plugin*)>("DestroyPlugin")(it); it = nullptr; }
         if (dll) FreeLibrary(dll);
@@ -730,7 +743,7 @@ static void DrawMenu(bool overGame) {
             if (!part) DrawHome();
             else if (!part->it) ImGui::TextWrapped("%s", part->problem.c_str());
             else if (!part->on) ImGui::TextDisabled("This is turned off. Use the switch above to turn it on.");
-            else { ImGui::PushID(part->name.c_str()); part->Bind(); g_drawing = part->name; part->it->DrawSettings(); ImGui::PopID(); }
+            else { ImGui::PushID(part->name.c_str()); part->Bind(); g_drawing = part->name; const Look::Tight tight(page == 2); part->it->DrawSettings(); ImGui::PopID(); }
         }
         ImGui::EndChild();
         // Without the game the page fills the program's own window: its top moves that.
