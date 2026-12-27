@@ -527,7 +527,7 @@ static bool MakeDevice() {
     return false;
 }
 static bool Layer() { return std::any_of(g_layer.begin(), g_layer.end(), [](const auto& p) { return p.second; }); }
-static void SetClicks(bool on, bool layer) {   // with the menu closed every click goes to the game, but for those on a plugin's window: the game stays in front then
+static void SetClicks(bool on, bool layer) {   // every click beside what is drawn goes to the game; one on a plugin's window with the menu closed leaves the game in front
     const LONG_PTR style = GetWindowLongPtrW(g_window, GWL_EXSTYLE), none = WS_EX_TRANSPARENT | WS_EX_NOACTIVATE, want = (style & ~none) | (on ? 0 : layer ? WS_EX_NOACTIVATE : none);
     if (style != want) SetWindowLongPtrW(g_window, GWL_EXSTYLE, want);
 }
@@ -982,7 +982,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             if (take && !key && GetTickCount64() >= again) { if (RegisterHotKey(g_window, kHotkey, g_mods | MOD_NOREPEAT, g_key)) { key = g_key; mods = g_mods; } else again = GetTickCount64() + 2000; g_keyTaken = !key; }
         }
         const bool layer = game && !g_menu && Layer();
-        SetClicks(g_menu, layer && io.WantCaptureMouse);
         if (menuWas && !g_menu) { if (!test && g_gameWindow && front == g_window) SetForegroundWindow(g_gameWindow); for (const Plugin& p : g_plugins) p.Save(); g_prices->SetLeague(LeagueSetting()); }
         if (!menuWas && g_menu && !test && want) SetForegroundWindow(g_window);
         menuWas = g_menu;
@@ -992,7 +991,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         if (!want && !test && !g_frame.attached) { Sleep(100); continue; }   // with the game in the background the farm counter goes on
 
         ImGui_ImplDX11_NewFrame(); ImGui_ImplWin32_NewFrame();
-        if (game && !g_menu && !test) {   // the game has the mouse: where it is, for the plugins' windows
+        if (game && !test) {   // the game has the mouse unless it is over something drawn: where it is, for the menu and the plugins' windows
             POINT at{}; bool here = GetCursorPos(&at) && PtInRect(&r, at);
             if (g_trial) if (const auto told = reinterpret_cast<uintptr_t>(GetPropW(g_window, L"mouse"))) { at = { r.left + static_cast<LONG>(told & 0xFFFF), r.top + static_cast<LONG>(told >> 16) }; here = true; }
             if (here) io.AddMousePosEvent(static_cast<float>(at.x - r.left), static_cast<float>(at.y - r.top)); else io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
@@ -1011,6 +1010,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         }
         if (test) io.DisplaySize = { static_cast<float>(g_w), static_cast<float>(g_h) };
         ImGui::NewFrame();
+        // Over the game this window is as large as the game: with the menu open it takes the mouse only where something is drawn.
+        SetClicks(g_menu && (!game || io.WantCaptureMouse), layer && io.WantCaptureMouse);
         io.MouseDrawCursor = false;
         for (const Plugin& p : g_plugins) p.Draw();   // also without the game: the plugins look for themselves
         if (g_menu) DrawMenu(game); else if (GetTickCount64() < g_noticeUntil) DrawNotice();
