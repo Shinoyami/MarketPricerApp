@@ -15,7 +15,7 @@ Prices for Path of Exile 2 items, drawn over the game: inventory, stash, your me
 
 Currency and unidentified uniques are priced at once from poe.ninja. The currency pictures come from the game's own server, once. Everything else is searched on the trade site when you ask for it, one item at a time.
 
-Settings are kept in `%LOCALAPPDATA%\Market Pricer`.
+Starting another copy of the program, for example a newer one, closes the copy that runs and takes its place. Settings are kept in `%LOCALAPPDATA%\Market Pricer`.
 
 ## Price check window
 

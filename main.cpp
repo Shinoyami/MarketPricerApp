@@ -815,6 +815,21 @@ static ImTextureID Picture(HICON icon, int n) {
     return reinterpret_cast<ImTextureID>(view);
 }
 
+// Another copy of the program runs: it is asked to close, and this one takes its place. Not when it is this very file, or when a newer version was here.
+static bool TakeOver(const fs::path& self, const wchar_t* kind) {
+    const HWND window = FindWindowW(kind, nullptr); DWORD pid = 0;
+    if (!window || !GetWindowThreadProcessId(window, &pid)) return false;
+    std::ifstream f(g_home / "config" / "client.json", std::ios::binary);
+    const auto j = nlohmann::json::parse(f, nullptr, false);
+    if (j.is_object() && Online::Number(j.value("version", std::string())) > Online::Number(VERSION)) return false;
+    const HANDLE other = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid);
+    if (!other) return false;
+    wchar_t file[1024]{}; DWORD n = 1024; std::error_code ec;
+    const bool gone = QueryFullProcessImageNameW(other, 0, file, &n) && !fs::equivalent(file, self, ec) && PostMessageW(window, WM_CLOSE, 0, 0) && WaitForSingleObject(other, 15000) == WAIT_OBJECT_0;
+    CloseHandle(other);
+    return gone;
+}
+
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     int argc = 0; wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::wstring picture; ULONGLONG length = 0;
@@ -823,10 +838,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (argc == 5 && !wcscmp(argv[1], L"--test")) { g_testGame = argv[2]; picture = argv[3]; length = wcstoull(argv[4], nullptr, 10) * 1000; }   // <process> <picture> <seconds>: nothing shows on the screen
     const bool test = !g_testGame.empty() && !trial;
     HANDLE only = nullptr;
-    if (!test && !trial && (only = CreateMutexW(nullptr, TRUE, L"Local\\MarketPricerClient"), GetLastError() == ERROR_ALREADY_EXISTS)) { MessageBoxW(nullptr, L"Market Pricer is already running. Its icon is next to the clock.", L"Market Pricer", MB_OK); return 0; }
     wchar_t own[1024]{}; GetModuleFileNameW(nullptr, own, 1024); const fs::path self(own), beside = self.parent_path();
     if (test || trial) g_home = beside / "home";
     else { wchar_t* local = nullptr; if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local))) g_home = fs::path(local) / "Market Pricer"; CoTaskMemFree(local); if (g_home.empty()) g_home = beside / "Market Pricer data"; }
+    const wchar_t* const kind = test ? L"MarketPricerTest" : trial ? L"MarketPricerTrial" : L"MarketPricerClient";   // a test never meets the program in use
+    if (!test) for (int turn = 0; only = CreateMutexW(nullptr, TRUE, (std::wstring(L"Local\\") + kind).c_str()), GetLastError() == ERROR_ALREADY_EXISTS; ++turn) {
+        if (only) CloseHandle(only);
+        if (!turn && TakeOver(self, kind)) continue;
+        if (!trial) MessageBoxW(nullptr, L"Market Pricer is already running. Its icon is next to the clock.\n\nTo start this copy instead, right-click that icon, choose Exit and start this one again.", L"Market Pricer", MB_OK);
+        return trial ? 2 : 0;
+    }
     std::error_code ec;
     if (!fs::exists(g_home / "config", ec) && fs::exists(beside / "Plugins" / "MarketPricer", ec)) {   // started where 0.1.0 was: its settings and history come along
         fs::create_directories(g_home, ec);
@@ -843,7 +864,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     g_game.learner.Load(g_home / "config" / "learned.txt");
     if (!g_game.o["ingame_ui"] || !g_game.texts.Mods()) { MessageBoxW(nullptr, L"This copy of Market Pricer is damaged. Please get it again.", L"Market Pricer", MB_ICONERROR); return 1; }
 
-    WNDCLASSEXW c{ sizeof(c) }; c.lpfnWndProc = Proc; c.hInstance = instance; c.hCursor = LoadCursorW(nullptr, IDC_ARROW); c.lpszClassName = L"MarketPricerClient"; c.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
+    WNDCLASSEXW c{ sizeof(c) }; c.lpfnWndProc = Proc; c.hInstance = instance; c.hCursor = LoadCursorW(nullptr, IDC_ARROW); c.lpszClassName = kind; c.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
     RegisterClassExW(&c);
     const int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
     g_window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW, c.lpszClassName, L"Market Pricer", WS_POPUP, (sw - 1010) / 2, (sh - 680) / 2, 1010, 680, nullptr, nullptr, instance, nullptr);
