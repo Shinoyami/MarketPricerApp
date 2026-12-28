@@ -1,6 +1,6 @@
 # Market Pricer
 
-Prices for Path of Exile 2 items, drawn over the game: inventory, stash, your merchant tabs, Ritual window and the ground. One program, nothing to install. It is the standalone version of the [Market Pricer plugin](https://github.com/Shinoyami/MarketPricer).
+Prices for Path of Exile 2 items, drawn over the game: inventory, stash, your merchant tabs, Ritual window and the ground. One program, nothing to install.
 
 **[Download MarketPricer.exe](https://github.com/Shinoyami/MarketPricerApp/releases/latest/download/MarketPricer.exe)** (Windows 10 or 11)
 
@@ -45,13 +45,6 @@ The program looks for a new version here on GitHub, tells you, and puts it in pl
 
 - With a controller, the inventory, the stash and the shops can count as one window.
 
-## Build
-
-Needs Visual Studio with C++, and Python with Pillow. Clone the [plugin](https://github.com/Shinoyami/MarketPricer), clone this repository into it as `client`, and unpack a plugin release somewhere. In `client`:
-
-```
-python pack.py <release>\Plugins\MarketPricer <objects folder>
-build.cmd <output folder> <objects folder>
-```
+## Credits
 
 The parts made by others are listed in [THIRD_PARTY.txt](THIRD_PARTY.txt).
