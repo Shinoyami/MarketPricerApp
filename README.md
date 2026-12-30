@@ -11,7 +11,7 @@ Prices for Path of Exile 2 items, drawn over the game: inventory, stash, your me
 1. If you use PoE Fixer, turn its Market Pricer off: two copies share one search limit on the trade site.
 2. Run the game in English, windowed or windowed fullscreen, and start `MarketPricer.exe`.
 3. **Insert** opens the window and sends it to the tray, in the game and in the window itself. Another key can be chosen on the Overview page. The icon next to the clock does the same.
-4. Once: hover at least three items with different item levels, one of them corrupted, and press Ctrl+C on each. Until then white items are not searched, and other items are searched without their item level.
+4. Where the game keeps an item's level, it learns by itself from the items you price check or search first with the mouse. To be quicker, hover at least six items with different item levels, two of them corrupted, and press Ctrl+C on each. Until then white items are not searched, and other items are searched without their item level.
 
 Currency is priced at once from poe.ninja. The currency pictures come from the game's own server, once. Everything else is searched on the trade site when you ask for it, one item at a time.
 

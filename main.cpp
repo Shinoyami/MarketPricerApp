@@ -653,7 +653,7 @@ static void DrawHome() {
     Look::Card("learn", Look::kLearn, "Teach it your items");
     ImGui::SameLine(); ImGui::TextDisabled("%d of %d", known, static_cast<int>(Learner::Count));
     ImGui::PushStyleColor(ImGuiCol_Text, Look::kDim);
-    ImGui::TextWrapped("Hover an item in your inventory or stash and press Ctrl+C. Do this for at least three items with different item levels, one of them corrupted. "
+    ImGui::TextWrapped("It learns these by itself from the items you price check or search first with the mouse. To be quicker, hover items and press Ctrl+C on each: at least six, two of them corrupted, with different item levels. "
                        "Until then white items are not searched, and other items are searched without their item level.");
     ImGui::PopStyleColor();
     if (ImGui::BeginTable("fields", 2)) {
@@ -837,6 +837,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (trial) { g_testGame = argv[2]; g_trial = true; }
     if (argc == 5 && !wcscmp(argv[1], L"--test")) { g_testGame = argv[2]; picture = argv[3]; length = wcstoull(argv[4], nullptr, 10) * 1000; }   // <process> <picture> <seconds>: nothing shows on the screen
     const bool test = !g_testGame.empty() && !trial;
+    if (test || trial) SetEnvironmentVariableA("MARKET_NO_COPY", "1");   // no keys to the real game
     HANDLE only = nullptr;
     wchar_t own[1024]{}; GetModuleFileNameW(nullptr, own, 1024); const fs::path self(own), beside = self.parent_path();
     if (test || trial) g_home = beside / "home";

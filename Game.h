@@ -86,8 +86,9 @@ public:
         const std::set<int> kinds(m_values[f].begin(), m_values[f].end());
         const size_t n = m_values[f].size();
         // Several places that always agree hold the same thing: the first is as good as the others.
-        if (kinds.size() >= 2 && (number ? kinds.size() >= 3 || m_open[f].size() == 1
-                                         : m_open[f].size() == 1 || (n >= 6 && std::count(m_values[f].begin(), m_values[f].end(), 1) >= 2))) { m_known[f] = m_open[f].front(); Save(); }
+        // A yes or no agrees by chance with a few items: more of them, and two of each.
+        const auto yes = static_cast<size_t>(std::count(m_values[f].begin(), m_values[f].end(), 1));
+        if (kinds.size() >= 2 && (number ? kinds.size() >= 3 || m_open[f].size() == 1 : n >= 6 && yes >= 2 && n - yes >= 2)) { m_known[f] = m_open[f].front(); Save(); }
     }
 
 private:
@@ -420,6 +421,7 @@ public:
             if (raw[0].empty()) return false;
             const auto number = [&](const char* before) { const size_t at = text.find(before); return at == std::string::npos ? 0 : std::atoi(text.c_str() + at + std::strlen(before)); };
             const auto line = [&](const char* word) { const size_t at = text.find(std::string("\n") + word); const size_t end = at == std::string::npos ? at : at + 1 + std::strlen(word); return end != std::string::npos && (end >= text.size() || text[end] == '\r' || text[end] == '\n'); };
+            { const std::lock_guard lock(m_copiedLock); if (!m_copied.insert(text).second) return true; if (m_copied.size() > 500) m_copied.clear(); }   // the same item again teaches nothing
             if (const int v = number("Item Level: ")) learner.Teach(Learner::Level, v, raw);
             if (const int v = number("Requires: Level ")) learner.Teach(Learner::Required, v, raw);
             learner.Teach(Learner::Corrupted, line("Corrupted") || line("Twice Corrupted"), raw);
@@ -654,6 +656,7 @@ private:
     Ses m_session;
     Frame m_frame;
     std::shared_ptr<const Seen> m_seen = std::make_shared<Seen>();
+    std::mutex m_copiedLock; std::set<std::string> m_copied;
     std::string m_problem;
     uint64_t m_stamp = 0;   // the worker's
     Addr m_playerLook = 0;   // the drawing thread's
