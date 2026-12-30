@@ -54,5 +54,5 @@ u = {}
 for v in json.load(open(src + '/uniques.json', encoding='utf-8')).values():
     u.setdefault(re.sub(r'\.dds$', '', v['visual_identity']['dds_file'], flags=re.I).lower(), set()).add(v['name'])
 one = sorted((a, next(iter(n))) for a, n in u.items() if len(n) == 1)
-open(out + '/uniques.txt', 'w', encoding='utf-8', newline='\n').write(''.join('%s\t%s\n' % r for r in one))
+open(out + '/uniques.txt', 'w', encoding='utf-8', newline='\n').write(''.join('%s\t%s\n' % r for r in one + [('=', x) for x in sorted({x for n in u.values() for x in n} - {r[1] for r in one})]))   # '=': only a name
 print('uniques', len(one))

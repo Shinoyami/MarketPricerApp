@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -21,7 +22,7 @@ class Texts {
 public:
     void Load(const std::filesystem::path& folder) {
         for (std::string line; const auto& f : Lines(folder / "items.txt", line)) if (f.size() >= 7) m_items[Lower(f[0])] = { f[1], Int(f[2]), { Int(f[3]), Int(f[4]), Int(f[5]), Int(f[6]) } };
-        for (std::string line; const auto& f : Lines(folder / "uniques.txt", line)) if (f.size() >= 2) m_uniques[Lower(f[0])] = f[1];
+        for (std::string line; const auto& f : Lines(folder / "uniques.txt", line)) if (f.size() >= 2) { if (f[0] != "=") m_uniques[Lower(f[0])] = f[1]; m_uniqueNames.insert(f[1]); }
         ModType* mod = nullptr;
         for (std::string line; const auto& f : Lines(folder / "mods.txt", line)) {
             if (f.size() >= 3 && f[0].starts_with('=')) { mod = &m_mods[f[0].substr(1)]; mod->generation = Int(f[1]); mod->level = Int(f[2]); }
@@ -35,6 +36,13 @@ public:
     const ModType* Mod(const std::string& id) const { const auto it = m_mods.find(id); return it == m_mods.end() ? nullptr : &it->second; }
     // An unidentified unique item by its picture, "" when unknown or shared.
     std::string Unique(const std::string& art) const { const auto it = m_uniques.find(Lower(art)); return it == m_uniques.end() ? std::string() : it->second; }
+
+    // The game keeps the first name of a few that were renamed ("Infernoclasp" is shown as "Molten Tenet"): then its picture tells the right one.
+    std::string UniqueName(const std::string& read, const std::string& art) const {
+        if (!read.empty() && m_uniqueNames.count(read)) return read;
+        const std::string name = Unique(art);
+        return name.empty() ? read : name;
+    }
 
     // The text of a modifier just read is remembered: one stat can have several texts.
     void Seen(const ModLine& line, float a, float b) {
@@ -90,6 +98,7 @@ private:
     }
     std::unordered_map<std::string, ItemType> m_items;
     std::unordered_map<std::string, std::string> m_uniques;
+    std::set<std::string> m_uniqueNames;
     std::unordered_map<std::string, ModType> m_mods;
     std::unordered_map<std::string, std::vector<const ModLine*>> m_byStat;
     mutable std::mutex m_lock;

@@ -508,3 +508,29 @@ art/2ditems/weapons/twohandweapons/warstaves/uniques/pillarofthecagedgod	Pillar 
 art/2ditems/weapons/twohandweapons/warstaves/uniques/stjorvar	Duality
 art/2ditems/weapons/twohandweapons/warstaves/uniques/thebloodthorn	The Blood Thorn
 art/2ditems/weapons/twohandweapons/warstaves/uniques/thesentry	The Sentry
+=	Anoint in Blood
+=	Clear Skies
+=	Cruel Hegemony
+=	Demigod's Virtue
+=	Elysium
+=	Forgotten By Time
+=	Freedom of Faith
+=	Goldshaper
+=	Guiding Palm
+=	Guiding Palm of the Eye
+=	Guiding Palm of the Heart
+=	Guiding Palm of the Mind
+=	Mastered Domain
+=	Season of the Hunt
+=	The Burden of Leadership
+=	The Changing Seasons
+=	The Dancing Dervish
+=	The Desperate Alliance
+=	The Grand Project
+=	The Last Flame
+=	The Master's Reach
+=	The Peacemaker's Draught
+=	The Remembered Tales
+=	Unforeseen Consequences
+=	Visions of Paradise
+=	Wraeclast Besieged

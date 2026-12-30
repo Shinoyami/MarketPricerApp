@@ -299,10 +299,10 @@ public:
                     if (names.size() == 1) i.unique = m.Wide(m.Ptr(names[0][0] + 4));
                     if (i.unique.empty() && names.size() == 1) i.unique = m.Wide(m.Ptr(names[0][0]));
                 }
-                if (i.unique.empty()) if (const Addr look = part("RenderItem")) {
+                if (const Addr look = part("RenderItem")) {
                     std::string art = Texts::Lower(m.String(look + o["renderitem_art"], 256));
                     if (art.ends_with(".dds")) art.resize(art.size() - 4);
-                    i.unique = texts.Unique(art);
+                    i.unique = texts.UniqueName(i.unique, art);
                 }
             }
         }

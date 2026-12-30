@@ -14,6 +14,8 @@ int main(int argc, char** argv) {
     Check(t.Format("no_such_stat", 1, 0).empty(), "unknown");
     Check(t.Item("metadata/items/rings/fourring4") && t.Item("Metadata/Items/Rings/FourRing4")->name == "Sapphire Ring", "item name");
     Check(t.Unique("Art/2DItems/Amulets/Uniques/Astramentis") == "Astramentis", "unique by art");
+    Check(t.UniqueName("Infernoclasp", "Art/2DItems/Belts/Uniques/Infernoclasp") == "Molten Tenet" && t.UniqueName("Horns of Bynden", "art/2ditems/armours/helmets/uniques/hornsofbrynden") == "Horns of Brynden", "a renamed unique by its picture");
+    Check(t.UniqueName("Astramentis", "Art/2DItems/Belts/Uniques/Infernoclasp") == "Astramentis" && t.UniqueName("Goldshaper", "Art/2DItems/Belts/Uniques/Infernoclasp") == "Goldshaper" && t.UniqueName("New One", "art/new") == "New One" && t.UniqueName("", "Art/2DItems/Amulets/Uniques/Astramentis") == "Astramentis" && t.UniqueName("", "art/new").empty(), "every other name stays");
     Learner l; std::srand(7);
     const auto sample = [](int level, bool corrupted, uint32_t at) { static std::vector<uint8_t> r[2]; r[0].assign(Learner::kMods, 0); r[1].assign(Learner::kBase, 0); for (auto& p : r) for (auto& b : p) b = static_cast<uint8_t>(std::rand()); std::memcpy(r[0].data() + at, &level, 4); std::memcpy(r[0].data() + 0x100, &level, 2); r[1][0x51] = corrupted; return &r; };
     for (const auto& [level, bad] : { std::pair{ 80, false }, { 80, true }, { 12, false }, { 65, false }, { 82, true }, { 44, false }, { 30, true } }) { auto& r = *sample(level, bad, 0x21C); l.Teach(Learner::Level, level, r); l.Teach(Learner::Corrupted, bad, r); }
