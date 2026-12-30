@@ -31,7 +31,7 @@ The key and the controller buttons are in the Market tab. The game gets them too
 
 ## Price check inventory
 
-Press **Price check inventory** above the backpack, or **F9**: every item the price list does not know is searched, one after the other, but no waystones. You can close the inventory right after, the search goes on.
+Press **Price check inventory** above the backpack, or **F9**: every item the price list does not know is searched, one after the other, but no waystones. You can close the inventory right after, the search goes on. **Cancel search**, or **F8**, empties the whole queue.
 
 ## Scan the stash
 
