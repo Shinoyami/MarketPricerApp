@@ -390,6 +390,7 @@ public:
         }
         const auto other = [](const auto& p) { return p.first == kDevice || (p.first > 16 && p.first < kRitual && p.first != kStash && p.first != 102 && (p.first < 80 || p.first > 89)); };   // not what is worn
         seen->stash = grids.count(kStash) || (seen->stash && std::none_of(grids.begin(), grids.end(), other));
+        if (f.controller == 1 && seen->stash && !f.town && !f.hideout) seen->stash = IsStash(m, f, grids[kStash]);
         for (auto& [id, g] : grids) if (!g.tiles.empty()) seen->grids.push_back(std::move(g));
         Carried(m, f, *seen);
         if (!grids.count(kStash)) m_tabs = nullptr;
@@ -554,6 +555,22 @@ private:
         }
         return out;
     }
+    // With a controller every window with items looks alike, the Ritual shop like the stash: which of the two stands in this
+    // area tells; when both or neither do, whether one of the items lies in a tab of the stash.
+    bool IsStash(const Memory& m, const Frame& f, const Grid& window) const {
+        if (m_dropsArea == f.area && m_stashHere != m_ritualHere) return m_stashHere;
+        struct Row { int32_t id, pad; Addr first, second; };
+        std::unordered_set<Addr> shown;
+        for (const Tile& t : window.tiles) shown.insert(t.item.at);
+        const auto players = m.Vector<Addr>(m.Ptr(f.areaAt + o["area_server"]) + o["server_players"], 64);
+        if (players.empty() || !Sane(players[0])) return true;
+        for (const Row& r : m.Vector<Row>(players[0] + o["player_inventories"], 4096)) {
+            if ((r.id >= 0 && (r.id < 165 || r.id > 9999)) || !Sane(r.first)) continue;
+            for (const Addr entry : m.Vector<Addr>(r.first + o["inventory_items"], 4096)) if (entry && shown.count(m.Ptr(entry))) return true;
+        }
+        return false;
+    }
+    bool m_stashHere = false, m_ritualHere = false;   // in this area, seen once
     std::shared_ptr<const std::vector<Bag>> m_tabs;   // read once a second while the stash is open
     std::chrono::steady_clock::time_point m_tabsAt{};
     void Carried(const Memory& m, const Frame& f, Seen& seen) {
@@ -582,7 +599,7 @@ private:
     struct Known { uint32_t id = 0; int kind = 0; Addr look = 0, life = 0, box = 0; int rarity = 0, missed = 0; bool friendly = false; std::string path; uint64_t seen = 0; Monster last; };   // kind 1: a drop, 2: a monster
     // The drops and the living monsters, from the area's tree of entities.
     void Entities(const Memory& m, const Frame& f, Seen& seen) {
-        if (m_dropsArea != f.area) { m_dropsArea = f.area; m_kinds.clear(); m_stations.clear(); }
+        if (m_dropsArea != f.area) { m_dropsArea = f.area; m_kinds.clear(); m_stations.clear(); m_stashHere = m_ritualHere = false; }
         const Addr head = m.Ptr(f.areaAt + o["area_entities"]);
         if (!head) return;
         struct Node { Addr left, parent, right; uint8_t color, nil; uint8_t pad[6]; uint32_t id, pad2; Addr entity; };
@@ -596,7 +613,7 @@ private:
             open.push_back(n.left); open.push_back(n.right);
             if (n.id >= 0x40000000 || !Sane(n.entity)) continue;
             Known& k = m_kinds[n.entity];
-            if (k.id != n.id) { k = {}; k.id = n.id; k.path = Path(m, n.entity); k.kind = k.path.starts_with("Metadata/MiscellaneousObjects/WorldItem") ? 1 : k.path.starts_with("Metadata/Monsters/") ? 2 : k.path.starts_with("Metadata/MiscellaneousObjects/Expedition2/Expedition2Encounter") ? 3 : 0; if (k.path.empty()) k.id = ~0u; }
+            if (k.id != n.id) { k = {}; k.id = n.id; k.path = Path(m, n.entity); k.kind = k.path.starts_with("Metadata/MiscellaneousObjects/WorldItem") ? 1 : k.path.starts_with("Metadata/Monsters/") ? 2 : k.path.starts_with("Metadata/MiscellaneousObjects/Expedition2/Expedition2Encounter") ? 3 : 0; if (k.path.empty()) k.id = ~0u; m_stashHere |= k.path.starts_with("Metadata/MiscellaneousObjects/Stash") || k.path.starts_with("Metadata/MiscellaneousObjects/GuildStash"); m_ritualHere |= k.path.starts_with("Metadata/Terrain/Leagues/Ritual/"); }
             if (!k.kind) continue;
             k.seen = seen.stamp;
             if (k.kind == 3) { if (const auto station = ReadStation(m, n.entity)) { m_stations[n.id] = *station; m_stations[n.id].id = n.id; } continue; }
