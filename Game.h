@@ -46,7 +46,8 @@ struct Grid { int id = 0; Rect rect; std::vector<Tile> tiles; };
 struct Drop { uint32_t id = 0; Addr at = 0, inner = 0; float x = 0, y = 0, z = 0; };
 struct Monster { uint32_t id = 0; Addr at = 0; int rarity = 0; bool friendly = false; float x = 0, y = 0, z = 0; std::string path; };
 struct Bag { int id = 0, w = 0, h = 0; Addr at = 0; std::vector<Item> items; std::vector<int> cells; };   // by the character's own lists: also while no window shows it
-struct Seen { std::vector<Monster> monsters; std::vector<Bag> bags; bool stash = false; uint64_t stamp = 0, area = 0; std::vector<Grid> grids; std::vector<Drop> drops; std::vector<Station> stations; std::shared_ptr<const std::vector<Bag>> tabs; int nodes = 0, entities = 0; double ms = 0; };
+struct Ritual { int tribute = -1, left = -1; };   // below "Ritual Encounter"; -1: not shown
+struct Seen { std::vector<Monster> monsters; std::vector<Bag> bags; bool stash = false; Ritual ritual; uint64_t stamp = 0, area = 0; std::vector<Grid> grids; std::vector<Drop> drops; std::vector<Station> stations; std::shared_ptr<const std::vector<Bag>> tabs; int nodes = 0, entities = 0; double ms = 0; };
 
 // The game tells an item's level, requirement, corruption and mirroring only at places nobody has written down. When
 // the player copies an item (Ctrl+C), the text names them: the place that agrees with every copied item is the one.
@@ -130,6 +131,9 @@ public:
     Ses Now() const { const std::lock_guard lock(m_lock); return m_session; }
     Frame Last() const { const std::lock_guard lock(m_lock); return m_frame; }
     std::shared_ptr<const Seen> Look() const { const std::lock_guard lock(m_lock); return m_seen; }
+    // What the game shows below "Ritual Encounter": the tribute to spend and the rituals left in the map; -1: not shown.
+    Ritual RitualNow() const { m_ritualAsked = GetTickCount64(); const auto seen = Look(); return seen->area == Last().area ? seen->ritual : Ritual{}; }
+    std::filesystem::path ritualReport;   // where the texts found are written when set, to find the words again after a game patch
     std::string Problem() const { const std::lock_guard lock(m_lock); return m_problem; }
 
     bool Attach(DWORD pid) {
@@ -354,7 +358,7 @@ public:
         const Memory& m = s->mem;
         auto seen = std::make_shared<Seen>();
         seen->area = f.area;
-        // The moment the scan began, as Fixer stamps its scans.
+        // The moment the scan began.
         m_stamp = (std::max)(m_stamp + 1, static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(began.time_since_epoch()).count()));
         seen->stamp = m_stamp;
         std::map<int, Grid> grids;
@@ -391,6 +395,7 @@ public:
         const auto other = [](const auto& p) { return p.first == kDevice || (p.first > 16 && p.first < kRitual && p.first != kStash && p.first != 102 && (p.first < 80 || p.first > 89)); };   // not what is worn
         seen->stash = grids.count(kStash) || (seen->stash && std::none_of(grids.begin(), grids.end(), other));
         if (f.controller == 1 && seen->stash && !f.town && !f.hideout) seen->stash = IsStash(m, f, grids[kStash]);
+        seen->ritual = FindRitual(m, f);
         for (auto& [id, g] : grids) if (!g.tiles.empty()) seen->grids.push_back(std::move(g));
         Carried(m, f, *seen);
         if (!grids.count(kStash)) m_tabs = nullptr;
@@ -555,6 +560,85 @@ private:
         }
         return out;
     }
+    // ---- Ritual ----
+    // The display is found by its words, and its numbers by the words behind them. Looked for only while somebody asks.
+    static std::string Plain(const std::string& text) {   // without the game's markup: <tag>{x} and [Key|shown]
+        std::string out;
+        for (size_t i = 0; i < text.size(); ++i) {
+            if (text[i] == '<') { const size_t end = text.find('>', i); if (end != std::string::npos) { i = end; continue; } }
+            if (text[i] == '[') { const size_t end = text.find(']', i), bar = text.find('|', i); if (end != std::string::npos && bar < end) { i = bar; continue; } }
+            if (!std::strchr("{}[]<>\r", text[i])) out += static_cast<char>(std::tolower(static_cast<unsigned char>(text[i])));
+        }
+        return out;
+    }
+    // The number right before `word`, 1,234 as 1234; -1: none.
+    static int NumberBefore(const std::string& plain, const char* word) {
+        size_t at = plain.find(word);
+        if (at == std::string::npos) return -1;
+        while (at && (plain[at - 1] == ' ' || plain[at - 1] == '\n')) --at;
+        long long value = 0, unit = 1; int digits = 0;
+        for (; at; --at) {
+            const char c = plain[at - 1];
+            if (c >= '0' && c <= '9') { value += (c - '0') * unit; unit *= 10; if (++digits > 8) return -1; }
+            else if ((c != ',' && c != '.') || !digits || digits % 3 || at < 2 || plain[at - 2] < '0' || plain[at - 2] > '9') break;
+        }
+        return digits ? static_cast<int>(value) : -1;
+    }
+    static int TributeIn(const std::string& plain) {   // "5,515 Tribute", not what something costs or gives
+        const size_t at = plain.find("tribute");
+        const char after = at != std::string::npos && at + 7 < plain.size() ? plain[at + 7] : '\n';
+        return after == '\n' || after == ' ' ? NumberBefore(plain, "tribute") : -1;
+    }
+    static int LeftIn(const std::string& plain) { const size_t at = plain.find("ritual"); return at != std::string::npos && plain.find("remaining", at) != std::string::npos ? NumberBefore(plain, "ritual") : -1; }
+    Ritual FindRitual(const Memory& m, const Frame& f) {
+        const ULONGLONG now = GetTickCount64();
+        if (now - m_ritualAsked > 3000 || f.town || f.hideout) { m_ritualTexts[0] = m_ritualTexts[1] = 0; m_ritualNext = 0; return {}; }
+        const auto text = [&](Addr at) { std::string s = m.String(at + o["ui_text"], 256); return Plain(s.empty() ? m.String(at + o["ui_text_2"], 256) : s); };
+        Ritual out;
+        if (m_ritualTexts[0] && VisibleAll(m, m_ritualTexts[0])) out.tribute = TributeIn(text(m_ritualTexts[0]));
+        if (m_ritualTexts[1] && VisibleAll(m, m_ritualTexts[1])) out.left = LeftIn(text(m_ritualTexts[1]));
+        if ((out.tribute >= 0 && out.left >= 0) || now < m_ritualNext) return out;
+        m_ritualNext = now + 1500;
+        out = {}; m_ritualTexts[0] = m_ritualTexts[1] = 0;
+        struct Said { Addr at; std::string plain, way; };
+        struct Step { Addr at; std::string way; };
+        std::vector<Step> queue{ { f.ui, {} } };
+        std::unordered_set<Addr> been;
+        std::vector<Said> said;
+        for (size_t i = 0; i < queue.size() && been.size() < 20000; ++i) {
+            const Step step = queue[i];
+            if (!Sane(step.at) || !been.insert(step.at).second || !Ui(m, step.at).Visible()) continue;
+            if (std::string s = text(step.at); s.size() < 120 && (s.find("tribute") != std::string::npos || s.find("ritual") != std::string::npos)) said.push_back({ step.at, std::move(s), step.way });
+            int n = 0;
+            for (const Addr k : Children(m, step.at)) queue.push_back({ k, step.way + ' ' + std::to_string(n++) });
+        }
+        // The caption or the rituals left tell which display it is: the Favours window speaks of tribute, too.
+        Places places;
+        std::optional<Rect> here;
+        for (const Said& t : said) if (const int n = LeftIn(t.plain); n >= 0) { out.left = n; m_ritualTexts[1] = t.at; here = Where(m, f, t.at, places); break; }
+        for (const Said& t : said) if (!here && t.plain.find("ritual encounter") != std::string::npos) here = Where(m, f, t.at, places);
+        float best = f.height * 0.15f;
+        for (const Said& t : said) {
+            const int n = TributeIn(t.plain);
+            const auto there = n >= 0 && here ? Where(m, f, t.at, places) : std::nullopt;
+            if (!there) continue;
+            const float away = std::hypot(there->x + there->w / 2 - here->x - here->w / 2, there->y + there->h / 2 - here->y - here->h / 2);
+            if (away < best) { best = away; out.tribute = n; m_ritualTexts[0] = t.at; }
+        }
+        if (!ritualReport.empty() && !said.empty()) {
+            std::string s = "tribute " + std::to_string(out.tribute) + ", left " + std::to_string(out.left) + ", controller " + std::to_string(f.controller) + "\n";
+            for (const Said& t : said) {
+                const auto at = Where(m, f, t.at, places);
+                s += (t.at == m_ritualTexts[0] || t.at == m_ritualTexts[1] ? "* " : "  ") + (at ? std::to_string(static_cast<int>(at->x)) + ',' + std::to_string(static_cast<int>(at->y)) : std::string("-")) + " |" + t.way + " | " + t.plain + "\n";
+            }
+            if (s != m_ritualTold) { std::error_code ec; std::filesystem::create_directories(ritualReport.parent_path(), ec); std::ofstream(ritualReport) << s; m_ritualTold = std::move(s); }
+        }
+        return out;
+    }
+    mutable std::atomic<ULONGLONG> m_ritualAsked{ 0 };
+    ULONGLONG m_ritualNext = 0;
+    Addr m_ritualTexts[2]{};   // the tribute, the rituals left
+    std::string m_ritualTold;
     // With a controller every window with items looks alike, the Ritual shop like the stash: which of the two stands in this
     // area tells; when both or neither do, whether one of the items lies in a tab of the stash.
     bool IsStash(const Memory& m, const Frame& f, const Grid& window) const {

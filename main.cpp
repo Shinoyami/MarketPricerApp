@@ -587,6 +587,7 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM a, LPARAM b) {
 }
 
 // ---- The game's process ----
+extern "C" __declspec(dllexport) void Host_Ritual(int* tribute, int* left) { const auto r = g_game.RitualNow(); *tribute = r.tribute; *left = r.left; }   // asked by the farm counter; -1: not shown
 static HWND WindowOf(DWORD pid) {
     struct Want { DWORD pid; HWND found; } want{ pid, nullptr };
     EnumWindows([](HWND w, LPARAM p) -> BOOL {
