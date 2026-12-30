@@ -14,6 +14,7 @@ int main(int argc, char** argv) {
     Check(t.Format("no_such_stat", 1, 0).empty(), "unknown");
     Check(t.Item("metadata/items/rings/fourring4") && t.Item("Metadata/Items/Rings/FourRing4")->name == "Sapphire Ring", "item name");
     Check(t.Unique("Art/2DItems/Amulets/Uniques/Astramentis") == "Astramentis", "unique by art");
+    { const ModType* k = t.Mod("JewelUniqueAllocateDisconnectedPassivesAroundKeystone"); Check(k && k->lines.size() == 1 && k->lines[0].stat == "local_unique_jewel_disconnected_passives_can_be_allocated_around_keystone_hash" && !t.Format(k->lines[0].stat, 33979, 0).empty(), "the keystone of From Nothing"); const ModType* g = t.Mod("UniqueGrantsRadianceSkill1"); Check(g && t.Format(g->lines[0].stat, 1, 0) == "Grants Skill: Radiance", "a granted skill"); }
     Check(t.UniqueName("Infernoclasp", "Art/2DItems/Belts/Uniques/Infernoclasp") == "Molten Tenet" && t.UniqueName("Horns of Bynden", "art/2ditems/armours/helmets/uniques/hornsofbrynden") == "Horns of Brynden", "a renamed unique by its picture");
     Check(t.UniqueName("Astramentis", "Art/2DItems/Belts/Uniques/Infernoclasp") == "Astramentis" && t.UniqueName("Goldshaper", "Art/2DItems/Belts/Uniques/Infernoclasp") == "Goldshaper" && t.UniqueName("New One", "art/new") == "New One" && t.UniqueName("", "Art/2DItems/Amulets/Uniques/Astramentis") == "Astramentis" && t.UniqueName("", "art/new").empty(), "every other name stays");
     Learner l; std::srand(7);

@@ -41,6 +41,12 @@ for mid, m in mods.items():
         else: lines.append('%s\t%d\t%d\t%s' % (m['stats'][left[0] if left else 0]['id'], left[0] if left else 0, -1, line))
     rows.append('=%s\t%d\t%d' % (mid, GEN.get(m['generation_type'], 0), m['required_level'] or 0)); rows += lines
 open(out + '/mods.txt', 'w', encoding='utf-8', newline='\n').write('\n'.join(rows) + '\n')
+import os
+known = {r[1:].split('\t')[0] for r in rows if r[0] == '='}; take = False   # what the export has no text for, written by hand
+with open(out + '/mods.txt', 'a', encoding='utf-8', newline='\n') as f:
+    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mods_more.txt'), encoding='utf-8'):
+        if l[0] == '=': take = l[1:].split('\t')[0] not in known
+        if take: f.write(l)
 b = []
 for path, v in bases.items():
     if not v.get('name') or v.get('release_state') == 'unreleased': continue

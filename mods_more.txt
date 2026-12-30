@@ -1,0 +1,180 @@
+=JewelUniqueAllocateDisconnectedPassivesAroundKeystone	0	1
+local_unique_jewel_disconnected_passives_can_be_allocated_around_keystone_hash	0	-1	Passives in Radius of a Keystone can be Allocated without being connected to your tree
+=GrantedPassive	0	1
+mod_granted_passive_hash	0	-1	Allocates a Notable Passive Skill
+=GrantedPassive2	0	1
+mod_granted_passive_hash_2	0	-1	Allocates a Notable Passive Skill
+=GrantedPassive3	0	1
+mod_granted_passive_hash_3	0	-1	Allocates a Notable Passive Skill
+=GrantedPassive4	0	1
+mod_granted_passive_hash_4	0	-1	Allocates a Notable Passive Skill
+=UniqueJewelGrantedPassive1	0	1
+mod_granted_passive_hash	0	-1	Allocates a Notable Passive Skill
+=UniqueJewelGrantedPassive2	0	1
+mod_granted_passive_hash_2	0	-1	Allocates a Notable Passive Skill
+=UniqueJewelGrantedPassive3	0	1
+mod_granted_passive_hash_3	0	-1	Allocates a Notable Passive Skill
+=UniqueBiomeTabletDesert	0	1
+map_also_count_as_desert_biome	0	-1	Map also counts as a Desert Map
+=UniqueBiomeTabletForest	0	1
+map_also_count_as_forest_biome	0	-1	Map also counts as a Forest Map
+=UniqueBiomeTabletGrass	0	1
+map_also_count_as_grass_biome	0	-1	Map also counts as a Grass Map
+=UniqueBiomeTabletMountain	0	1
+map_also_count_as_mountain_biome	0	-1	Map also counts as a Mountain Map
+=UniqueBiomeTabletSwamp	0	1
+map_also_count_as_swamp_biome	0	-1	Map also counts as a Swamp Map
+=UniqueBiomeTabletWater	0	1
+map_also_count_as_water_biome	0	-1	Map also counts as a Water Map
+=BlackPowderBlitzUnique__1	0	1
+skill:black_powder_blitz_reservation	0	-1	Grants Skill: Black Powder Blitz
+=UniqueAncientGiftsSkill1	0	1
+skill:ancient_gifts	0	-1	Grants Skill: Wildwood's Gifts
+=UniqueArcticTombSkill1	0	1
+skill:arctic_tomb	0	-1	Grants Skill: Arctic Tomb
+=UniqueAtziriHeraldSkill1	0	1
+skill:atziri_herald	0	-1	Grants Skill: Herald of the Royal Queen
+=UniqueAzmerianSwarmSkill1	0	1
+skill:azmerian_swarm	0	-1	Grants Skill: Azmerian Swarms
+=UniqueBatwingBrumeSkill1	0	1
+skill:batwing_brume	0	-1	Grants Skill: Batwing Brume
+=UniqueBearMaul1	0	1
+skill:bear_maul	0	-1	Grants Skill: Maul
+=UniqueCacklingCompanionSkill1	0	1
+skill:hyena_cackle	0	-1	Grants Skill: Cackling Companions
+=UniqueChayulasGraspSkill1	0	1
+skill:chayulas_grasp	0	-1	Grants Skill: Chayula's Grasp
+=UniqueCoilingBoltsSkill1	0	1
+skill:coiling_bolts	0	-1	Grants Skill: Coiling Bolts
+=UniqueCrushingFearSkill1	0	1
+skill:crushing_fear	0	-1	Grants Skill: Crushing Fear
+=UniqueEnduringLegacySkill1	0	1
+skill:enduring_legacy_reservation	0	-1	Grants Skill: Enduring Legacy
+=UniqueEternalScreamsSkill1	0	1
+skill:eternal_screams	0	-1	Grants Skill: Eternal Screams
+=UniqueFangsOfAgnarSkill1	0	1
+skill:fangs_of_agnar	0	-1	Grants Skill: Fangs of Agnar
+=UniqueFungalTerrainSkill1	0	1
+skill:fungal_terrain	0	-1	Grants Skill: Fungal Terrain
+=UniqueGrantsArchmageSkill1	0	1
+skill:archmage	0	-1	Grants Skill: Archmage
+=UniqueGrantsArcticCycloneSkill1	0	1
+skill:arctic_cyclone	0	-1	Grants Skill: Arctic Cyclone
+=UniqueGrantsBastionOfLight1	0	1
+skill:bastion_of_light	0	-1	Grants Skill: Bastion of Light
+=UniqueGrantsBeetleSwarmSkill1	0	1
+skill:beetle_swarm	0	-1	Grants Skill: Beetle Swarm
+=UniqueGrantsBlazingGlareSkill1	0	1
+skill:blazing_glare	0	-1	Grants Skill: Blazing Glare
+=UniqueGrantsBlessingOfLunaris1	0	1
+skill:blessing_of_lunaris	0	-1	Grants Skill: Blessing of Lunaris
+=UniqueGrantsBlinkSand1	0	1
+skill:sand_blink	0	-1	Grants Skill: Sand Blink
+=UniqueGrantsBloodSacrifice1	0	1
+skill:blood_sacrifice	0	-1	Grants Skill: Blood Sacrifice
+=UniqueGrantsBonespearFieldSkill1	0	1
+skill:bonespear_field	0	-1	Grants Skill: Bonespear Field
+=UniqueGrantsCandlemakersIncinerate1	0	1
+skill:candlemakers_incinerate_player	0	-1	Grants Skill: Candlemaker's Incinerate
+=UniqueGrantsCastLightningSpellOnHit1	0	1
+skill:cast_lightning_spell_on_hit	0	-1	Grants Skill: Thundergod's Wrath
+=UniqueGrantsEmpoweredMedallion1	0	1
+skill:empowered_medallion	0	-1	Grants Skill: Empower Medallion
+=UniqueGrantsFlamewalker1	0	1
+skill:flamewalker	0	-1	Grants Skill: Flamewalker
+=UniqueGrantsFrostflame1	0	1
+skill:frostflame_reservation	0	-1	Grants Skill: Frostflame
+=UniqueGrantsGravenStakesSkill1	0	1
+skill:graven_stakes_ammo	0	-1	Grants Skill: Load Graven Stakes
+=UniqueGrantsGuillotineDrop1	0	1
+skill:guillotine_drop	0	-1	Grants Skill: Guillotine
+=UniqueGrantsHeartOfIce1	0	1
+skill:heart_of_ice	0	-1	Grants Skill: Heart of Ice
+=UniqueGrantsHeraldOfAsh1	0	1
+skill:herald_of_ash	0	-1	Grants Skill: Herald of Ash
+=UniqueGrantsHeraldOfIce1	0	1
+skill:herald_of_ice	0	-1	Grants Skill: Herald of Ice
+=UniqueGrantsHeraldOfThunder1	0	1
+skill:herald_of_thunder	0	-1	Grants Skill: Herald of Thunder
+=UniqueGrantsIdleHands1	0	1
+skill:idle_hands	0	-1	Grants Skill: Idle Hands
+=UniqueGrantsInfernalStep1	0	1
+skill:infernal_step	0	-1	Grants Skill: Infernal Step
+=UniqueGrantsManaTempestSkill1	0	1
+skill:mana_tempest	0	-1	Grants Skill: Mana Tempest
+=UniqueGrantsPoisonCoating1	0	1
+skill:poison_coating	0	-1	Grants Skill: Poison Coating
+=UniqueGrantsPowerLeylines1	0	1
+skill:power_leylines	0	-1	Grants Skill: Power Leylines
+=UniqueGrantsRadianceSkill1	0	1
+skill:radiance	0	-1	Grants Skill: Radiance
+=UniqueGrantsRaiseHuskSkill1	0	1
+skill:raise_husk	0	-1	Grants Skill: Raise Husk
+=UniqueGrantsRequiemSkill	0	1
+skill:requiem_ammo	0	-1	Grants Skill: Compose Requiem
+=UniqueGrantsSerpentBearer1	0	1
+skill:serpent_bearer	0	-1	Grants Skill: Serpent Bearer
+=UniqueGrantsShadowIllusion1	0	1
+skill:shadow_illusion	0	-1	Grants Skill: Shadow Illusion
+=UniqueGrantsSiegeOfSands1	0	1
+skill:siege_of_sands	0	-1	Grants Skill: Siege of Sands
+=UniqueGrantsSirensScalesSkill1	0	1
+skill:sirens_scales	0	-1	Grants Skill: Siren's Scales
+=UniqueGrantsSkillBunkerbuster1	0	1
+skill:bunkerbuster	0	-1	Grants Skill: Bunkerbuster
+=UniqueGrantsSkillDancingMirages1	0	1
+skill:dancing_mirages	0	-1	Grants Skill: Dancing Mirages
+=UniqueGrantsSkillFlameOaksworn1	0	1
+skill:oaksworn_flame	0	-1	Grants Skill: Oaksworn Flame
+=UniqueGrantsSkillLiguriumSelfSacrifice1	0	1
+skill:self_sacrifice	0	-1	Grants Skill: Self Sacrifice
+=UniqueGrantsTearThroughReality1	0	1
+skill:tear_through_reality	0	-1	Grants Skill: Tear Through Reality
+=UniqueGrantsWitheringPresence1	0	1
+skill:withering_presence	0	-1	Grants Skill: Withering Presence
+=UniqueHarbingerOfMadnessSkill1	0	1
+skill:harbinger_of_madness	0	-1	Grants Skill: Harbinger of Madness
+=UniqueHolyflameLink1	0	1
+skill:holyflame_link	0	-1	Grants Skill: Holyflame Link
+=UniqueImpuritySkill1	0	1
+skill:impurity	0	-1	Grants Skill: Impurity
+=UniqueKineticOverloadSkill1	0	1
+skill:kinetic_overload	0	-1	Grants Skill: Kinetic Overload
+=UniqueMidnightStarSkill1	0	1
+skill:midnight_star	0	-1	Grants Skill: Midnight Zenith
+=UniqueMistRavenCompanionSkill1	0	1
+skill:summon_mist_raven	0	-1	Grants Skill: Mist Raven
+=UniquePerfectDrawSkill1	0	1
+skill:perfect_draw	0	-1	Grants Skill: Perfect Draw
+=UniquePerfectSquallSkill1	0	1
+skill:perfect_squall	0	-1	Grants Skill: Perfect Squall
+=UniqueRighteousDescentSkill1	0	1
+skill:righteous_descent	0	-1	Grants Skill: Righteous Descent
+=UniqueSanguineRevelrySkill1	0	1
+skill:sanguine_revelry	0	-1	Grants Skill: Sanguine Revelry
+=UniqueShadowstepSkill1	0	1
+skill:shadowstep	0	-1	Grants Skill: Shadowstep
+=UniqueShatteringSpiteSkill1	0	1
+skill:shattering_spite	0	-1	Grants Skill: Shattering Spite
+=UniqueSigilOfLifeSkill1	0	1
+skill:sigil_of_life	0	-1	Grants Skill: Rite of Restoration
+=UniqueSoaringMidnightSkill1	0	1
+skill:nightfall_soaring_midnight	0	-1	Grants Skill: Soaring Midnight
+=UniqueSpiritVesselSkill1	0	1
+skill:spirit_vessel_companion	0	-1	Grants Skill: Spirit Vessel
+=UniqueStarbornOnslaughtSkill1	0	1
+skill:starborn_onslaught	0	-1	Grants Skill: Starborn Onslaught
+=UniqueStormhuntSkill1	0	1
+skill:stormhunt	0	-1	Grants Skill: Stormhunt
+=UniqueTangmazuConspiracySkill1	0	1
+skill:summon_spiraling_conspiracy	0	-1	Grants Skill: Spiralling Conspiracy
+=UniqueTasaliosChargeSkill1	0	1
+skill:tasalios_charge	0	-1	Grants Skill: Tasalio's Charge
+=UniqueTheStarsAnswerSkill1	0	1
+skill:the_stars_answer	0	-1	Grants Skill: The Stars Answer
+=UniqueThunderousImpact1	0	1
+skill:triggered_thunderous_impact	0	-1	Grants Skill: Thunderous Impact
+=UniqueWerewolfPackSkill1	0	1
+skill:werewolf_pack	0	-1	Grants Skill: Werewolf Pack
+=UniqueWerewolfShred1	0	1
+skill:shred	0	-1	Grants Skill: Shred
