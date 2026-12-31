@@ -614,18 +614,20 @@ private:
         const auto text = [&](Addr at) { std::string s = m.String(at + o["ui_text"], 256); return Plain(s.empty() ? m.String(at + o["ui_text_2"], 256) : s); };
         // The game's own number, the same with a mouse and a controller. Without it: with a mouse the number stands alone in a dial
         // at the bottom of the screen, without a word: "14,142"; with a controller it is the text looked for below.
+        // The rituals left: with a controller a text, too; otherwise the altars that are not over.
         int own = -1;
+        const int open = m_altars.empty() || m_dropsArea != f.area ? -1 : static_cast<int>(std::count_if(m_altars.begin(), m_altars.end(), [](const auto& a) { return !a.second; }));
         if (m_ritualHere && m_dropsArea == f.area) {
             const auto players = m.Vector<Addr>(m.Ptr(f.areaAt + o["area_server"]) + o["server_players"], 64);
             if (const Addr at = players.empty() || !o["tribute"] ? 0 : m.Ptr(players[0] + o["tribute"])) own = m.Get<int>(at + o["tribute_value"], -1);
             if (own > 99999999) own = -1;
             if (f.controller != 1) if (const Addr dial = own >= 0 ? 0 : Follow(m, f.ui, "path_tribute")) own = OnlyNumber(text(dial));
-            if (f.controller != 1 && own >= 0) return { own, -1 };
+            if (f.controller != 1 && own >= 0) return { own, open };
         }
         Ritual out;
         if (m_ritualTexts[0] && VisibleAll(m, m_ritualTexts[0])) out.tribute = TributeIn(text(m_ritualTexts[0]));
         if (m_ritualTexts[1] && VisibleAll(m, m_ritualTexts[1])) out.left = LeftIn(text(m_ritualTexts[1]));
-        if ((out.tribute >= 0 && out.left >= 0) || now < m_ritualNext) { if (own >= 0) out.tribute = own; return out; }
+        if ((out.tribute >= 0 && out.left >= 0) || now < m_ritualNext) { if (own >= 0) out.tribute = own; if (out.left < 0) out.left = open; return out; }
         m_ritualNext = now + 1500;
         out = {}; m_ritualTexts[0] = m_ritualTexts[1] = 0;
         struct Said { Addr at; std::string plain, way; };
@@ -675,12 +677,14 @@ private:
             if (s != m_ritualTold) { std::error_code ec; std::filesystem::create_directories(ritualReport.parent_path(), ec); std::ofstream(said.empty() && bare.empty() ? std::filesystem::path(ritualReport).replace_filename("ritual_report_none.txt") : ritualReport) << s; m_ritualTold = std::move(s); }
         }
         if (own >= 0) out.tribute = own;
+        if (out.left < 0) out.left = open;
         return out;
     }
     mutable std::atomic<ULONGLONG> m_ritualAsked{ 0 };
     ULONGLONG m_ritualNext = 0;
     Addr m_ritualTexts[2]{};   // the tribute, the rituals left
     std::string m_ritualTold;
+    std::map<uint32_t, bool> m_altars;   // of this area: over or not
     // With a controller every window with items looks alike, the Ritual shop like the stash: which of the two stands in this
     // area tells; when both or neither do, whether one of the items lies in a tab of the stash.
     bool IsStash(const Memory& m, const Frame& f, const Grid& window) const {
@@ -725,7 +729,7 @@ private:
     struct Known { uint32_t id = 0; int kind = 0; Addr look = 0, life = 0, box = 0; int rarity = 0, missed = 0; bool friendly = false; std::string path; uint64_t seen = 0; Monster last; };   // kind 1: a drop, 2: a monster
     // The drops and the living monsters, from the area's tree of entities.
     void Entities(const Memory& m, const Frame& f, Seen& seen) {
-        if (m_dropsArea != f.area) { m_dropsArea = f.area; m_kinds.clear(); m_stations.clear(); m_stashHere = m_ritualHere = false; }
+        if (m_dropsArea != f.area) { m_dropsArea = f.area; m_kinds.clear(); m_stations.clear(); m_altars.clear(); m_stashHere = m_ritualHere = false; }
         const Addr head = m.Ptr(f.areaAt + o["area_entities"]);
         if (!head) return;
         struct Node { Addr left, parent, right; uint8_t color, nil; uint8_t pad[6]; uint32_t id, pad2; Addr entity; };
@@ -739,10 +743,15 @@ private:
             open.push_back(n.left); open.push_back(n.right);
             if (n.id >= 0x40000000 || !Sane(n.entity)) continue;
             Known& k = m_kinds[n.entity];
-            if (k.id != n.id) { k = {}; k.id = n.id; k.path = Path(m, n.entity); k.kind = k.path.starts_with("Metadata/MiscellaneousObjects/WorldItem") ? 1 : k.path.starts_with("Metadata/Monsters/") ? 2 : k.path.starts_with("Metadata/MiscellaneousObjects/Expedition2/Expedition2Encounter") ? 3 : 0; if (k.path.empty()) k.id = ~0u; m_stashHere |= k.path.starts_with("Metadata/MiscellaneousObjects/Stash") || k.path.starts_with("Metadata/MiscellaneousObjects/GuildStash"); m_ritualHere |= k.path.starts_with("Metadata/Terrain/Leagues/Ritual/"); }
+            if (k.id != n.id) { k = {}; k.id = n.id; k.path = Path(m, n.entity); k.kind = k.path.starts_with("Metadata/MiscellaneousObjects/WorldItem") ? 1 : k.path.starts_with("Metadata/Monsters/") ? 2 : k.path.starts_with("Metadata/MiscellaneousObjects/Expedition2/Expedition2Encounter") ? 3 : k.path == "Metadata/Terrain/Leagues/Ritual/RitualRuneObject" ? 4 : 0; if (k.path.empty()) k.id = ~0u; m_stashHere |= k.path.starts_with("Metadata/MiscellaneousObjects/Stash") || k.path.starts_with("Metadata/MiscellaneousObjects/GuildStash"); m_ritualHere |= k.path.starts_with("Metadata/Terrain/Leagues/Ritual/"); }
             if (!k.kind) continue;
             k.seen = seen.stamp;
             if (k.kind == 3) { if (const auto station = ReadStation(m, n.entity)) { m_stations[n.id] = *station; m_stations[n.id].id = n.id; } continue; }
+            if (k.kind == 4) {   // an altar; the game knows all of the map's from the start: 0 not reached, 1 ready, 2 running, 3 and 4 over
+                if (!k.life) { const auto parts = Parts(m, n.entity); if (const auto it = parts.find("StateMachine"); it != parts.end()) k.life = it->second; }
+                if (const auto states = k.life ? m.Vector<int64_t>(k.life + o["machine_values"], 64) : std::vector<int64_t>(); !states.empty()) m_altars[n.id] = states[0] == 3 || states[0] == 4;
+                continue;
+            }
             if (m.Get<uint8_t>(n.entity + o["entity_flags"], 1) & 1) continue;
             if (!k.look) {
                 const auto parts = Parts(m, n.entity);

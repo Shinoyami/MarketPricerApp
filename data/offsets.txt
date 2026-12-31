@@ -84,3 +84,4 @@ path_shop 86 7 1 0 0
 path_tribute 11 1
 tribute 88C8
 tribute_value 18
+machine_values 160
