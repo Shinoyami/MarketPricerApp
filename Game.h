@@ -590,31 +590,64 @@ private:
         return after == '\n' || after == ' ' ? NumberBefore(plain, "tribute") : -1;
     }
     static int LeftIn(const std::string& plain) { const size_t at = plain.find("ritual"); return at != std::string::npos && plain.find("remaining", at) != std::string::npos ? NumberBefore(plain, "ritual") : -1; }
+    // A text that is a number and nothing else, in any language's writing: 14142, 14,142, 14.142, 14 142; -1: it is not.
+    static int OnlyNumber(const std::string& plain) {
+        std::string s;
+        for (size_t i = 0; i < plain.size(); ++i) {
+            if (plain.compare(i, 2, "\xC2\xA0") == 0) { s += ' '; ++i; }
+            else if (plain.compare(i, 3, "\xE2\x80\xAF") == 0 || plain.compare(i, 3, "\xE2\x80\x99") == 0) { s += ' '; i += 2; }
+            else s += plain[i];
+        }
+        while (!s.empty() && (s.back() == ' ' || s.back() == '\n')) s.pop_back();
+        s.erase(0, (std::min)(s.find_first_not_of(" \n"), s.size()));
+        long long value = 0; int digits = 0, group = 0; char mark = 0;
+        for (const char c : s) {
+            if (c >= '0' && c <= '9') { value = value * 10 + (c - '0'); ++group; if (++digits > 8) return -1; continue; }
+            if ((c != ',' && c != '.' && c != ' ' && c != '\'') || (mark && (c != mark || group != 3)) || group < 1 || group > 3) return -1;
+            mark = c; group = 0;
+        }
+        return digits && (!mark || group == 3) ? static_cast<int>(value) : -1;
+    }
     Ritual FindRitual(const Memory& m, const Frame& f) {
         const ULONGLONG now = GetTickCount64();
-        if (now - m_ritualAsked > 3000 || f.town || f.hideout) { m_ritualTexts[0] = m_ritualTexts[1] = 0; m_ritualNext = 0; return {}; }
+        if (now - m_ritualAsked > 3000 || f.town || f.hideout) { m_ritualTexts[0] = m_ritualTexts[1] = m_ritualMaybe = 0; m_ritualNext = 0; return {}; }
         const auto text = [&](Addr at) { std::string s = m.String(at + o["ui_text"], 256); return Plain(s.empty() ? m.String(at + o["ui_text_2"], 256) : s); };
         Ritual out;
-        if (m_ritualTexts[0] && VisibleAll(m, m_ritualTexts[0])) out.tribute = TributeIn(text(m_ritualTexts[0]));
+        if (m_ritualTexts[0] && VisibleAll(m, m_ritualTexts[0])) out.tribute = m_ritualBare ? OnlyNumber(text(m_ritualTexts[0])) : TributeIn(text(m_ritualTexts[0]));
         if (m_ritualTexts[1] && VisibleAll(m, m_ritualTexts[1])) out.left = LeftIn(text(m_ritualTexts[1]));
-        if ((out.tribute >= 0 && out.left >= 0) || now < m_ritualNext) return out;
+        if ((out.tribute >= 0 && (out.left >= 0 || m_ritualBare)) || now < m_ritualNext) return out;
         m_ritualNext = now + 1500;
-        out = {}; m_ritualTexts[0] = m_ritualTexts[1] = 0;
+        out = {}; m_ritualTexts[0] = m_ritualTexts[1] = 0; m_ritualBare = false;
         struct Said { Addr at; std::string plain, way; };
-        struct Step { Addr at; std::string way; };
+        struct Step { Addr at; std::string way; bool other = false, named = false; };   // other: in a window with items; named: the game calls it something with "ritual"
+        struct Bare { Addr at; int n; std::string way, id; bool other, named; };
+        std::vector<Bare> bare;
+        const auto windows = [&] {
+            std::vector<Addr> out;
+            if (f.controller == 1) return out;
+            out = { m.Ptr(f.ui + o["root_left"]), m.Ptr(f.ui + o["root_right"]) };
+            const auto kids = Children(m, f.ui);
+            for (const char* name : { "path_ritual", "path_shop" }) if (const auto it = o.path.find(name); it != o.path.end() && !it->second.empty() && it->second[0] >= 0 && static_cast<size_t>(it->second[0]) < kids.size()) out.push_back(kids[it->second[0]]);
+            return out;
+        }();
         std::vector<Step> queue{ { f.ui, {} } };
         std::unordered_set<Addr> been;
         std::vector<Said> said;
         size_t looked = 0, longest = 0;
         for (size_t i = 0; i < queue.size() && looked < 20000; ++i) {
-            const Step step = queue[i];
+            Step step = queue[i];
             if (!Sane(step.at) || !been.insert(step.at).second || !Ui(m, step.at).Visible()) continue;
             ++looked;
-            if (std::string s = text(step.at); s.size() < 120 && (s.find("tribute") != std::string::npos || s.find("ritual") != std::string::npos)) said.push_back({ step.at, std::move(s), step.way });
+            const std::string id = f.controller == 1 ? std::string() : Plain(m.String(step.at + o["ui_id"], 64));
+            step.other |= std::find(windows.begin(), windows.end(), step.at) != windows.end();
+            step.named |= id.find("ritual") != std::string::npos || id.find("tribute") != std::string::npos;
+            std::string s = text(step.at);
+            if (f.controller != 1 && s.size() < 24) if (const int n = OnlyNumber(s); n >= 0 && bare.size() < 500) bare.push_back({ step.at, n, step.way, id, step.other, step.named });
+            if (s.size() < 120 && (s.find("tribute") != std::string::npos || s.find("ritual") != std::string::npos)) said.push_back({ step.at, std::move(s), step.way });
             int n = 0;
             const auto kids = m.Vector<Addr>(step.at + o["ui_children"], 1000000);   // all of them: some lists of the game grow past what Children takes, with the mouse the one the display is in
             longest = (std::max)(longest, kids.size());
-            for (const Addr k : kids) queue.push_back({ k, step.way + ' ' + std::to_string(n++) });
+            for (const Addr k : kids) queue.push_back({ k, step.way + ' ' + std::to_string(n++), step.other, step.named });
         }
         // The caption or the rituals left tell which display it is: the Favours window speaks of tribute, too.
         Places places;
@@ -629,19 +662,63 @@ private:
             const float away = std::hypot(there->x + there->w / 2 - here->x - here->w / 2, there->y + there->h / 2 - here->y - here->h / 2);
             if (away < best) { best = away; out.tribute = n; m_ritualTexts[0] = t.at; }
         }
-        if (!ritualReport.empty() && (!said.empty() || m_ritualTold.empty())) {   // nothing at all: said once, until there is something
-            std::string s = "tribute " + std::to_string(out.tribute) + ", left " + std::to_string(out.left) + ", controller " + std::to_string(f.controller) + "\nlooked at " + std::to_string(looked) + ", longest list " + std::to_string(longest) + "\n";
+        // With a mouse the game shows the number alone, at the bottom of the screen. It is the only one of a thousand or more
+        // there, in an area with an altar, that lies in no window with items and is not the character's life, mana or shield.
+        // Taken is one that was seen rising, or that stood there alone for 10 seconds, never beside another in this area.
+        // Once known by its place, less than a thousand counts, too.
+        const Bare* found = nullptr; int could = 0; bool rising = false;
+        if (m_ritualIn != f.area) { m_ritualIn = f.area; m_ritualMany = false; m_ritualLow.clear(); m_ritualOwn.clear(); m_ritualMaybe = 0; }
+        if (out.tribute < 0 && f.controller != 1 && m_ritualHere && m_dropsArea == f.area) {
+            std::vector<int> own(0x100);
+            if (const auto parts = Parts(m, f.player); !parts.count("Life") || !m.Read(parts.at("Life"), own.data(), own.size() * sizeof(int))) own.clear();
+            int sure = 0;
+            for (const Bare& b : bare) {
+                const auto at = b.other ? std::nullopt : Where(m, f, b.at, places);
+                if (!at || at->y + at->h / 2 < f.height * 0.5f || at->y > f.height) continue;
+                const float x = at->x + at->w / 2, y = at->y + at->h / 2;
+                const bool known = b.way == m_ritualWay && std::hypot(x - m_ritualX, y - m_ritualY) < f.height * 0.05f;
+                if (b.n >= 100 && std::find(own.begin(), own.end(), b.n) != own.end()) m_ritualOwn.insert(b.at);
+                const int low = m_ritualLow.emplace(b.at, b.n).first->second;
+                m_ritualLow[b.at] = (std::min)(low, b.n);
+                if (!known && !b.named && (b.n < 1000 || m_ritualOwn.count(b.at))) continue;
+                const int better = known || b.named ? 2 : b.n > low ? 1 : 0;
+                if (better > sure) { sure = better; could = 0; }
+                if (better != sure) { m_ritualMany = true; continue; }
+                ++could; found = &b;
+            }
+            if (could > 1) m_ritualMany = true;
+            if (could != 1 || (!sure && m_ritualMany)) found = nullptr;
+            rising = sure > 0;
+            if (!found || found->at != m_ritualMaybe || found->n != m_ritualMaybeN) { m_ritualSince = now; m_ritualMaybeN = found ? found->n : 0; }
+            // Taken when it is still there at the next look: a number just passing by is none.
+            if (found && m_ritualMaybe == found->at && now - m_ritualSince >= (rising ? 250u : 10000u)) {
+                const auto at = Where(m, f, found->at, places);
+                out.tribute = found->n; m_ritualTexts[0] = found->at; m_ritualBare = true; m_ritualWay = found->way;
+                m_ritualX = at->x + at->w / 2; m_ritualY = at->y + at->h / 2;
+            }
+        }
+        if (found && rising && out.tribute < 0) m_ritualNext = now + 300;
+        m_ritualMaybe = found ? found->at : 0;
+        if (!ritualReport.empty() && (!said.empty() || !bare.empty() || m_ritualTold.empty())) {   // nothing at all: said once, until there is something
+            std::string s = "tribute " + std::to_string(out.tribute) + ", left " + std::to_string(out.left) + ", controller " + std::to_string(f.controller) + "\nlooked at " + std::to_string(looked) + ", longest list " + std::to_string(longest) + ", altar " + std::to_string(m_ritualHere) + ", numbers " + std::to_string(bare.size()) + ", could be it " + std::to_string(could) + ", screen " + std::to_string(static_cast<int>(f.width)) + "x" + std::to_string(static_cast<int>(f.height)) + "\n";
             for (const Said& t : said) {
                 const auto at = Where(m, f, t.at, places);
                 s += (t.at == m_ritualTexts[0] || t.at == m_ritualTexts[1] ? "* " : "  ") + (at ? std::to_string(static_cast<int>(at->x)) + ',' + std::to_string(static_cast<int>(at->y)) : std::string("-")) + " |" + t.way + " | " + t.plain + "\n";
             }
-            if (s != m_ritualTold) { std::error_code ec; std::filesystem::create_directories(ritualReport.parent_path(), ec); std::ofstream(said.empty() ? std::filesystem::path(ritualReport).replace_filename("ritual_report_none.txt") : ritualReport) << s; m_ritualTold = std::move(s); }
+            for (const Bare& b : bare) {
+                const auto at = Where(m, f, b.at, places);
+                s += (b.at == m_ritualTexts[0] ? "* " : &b == found ? "? " : "  ") + (at ? std::to_string(static_cast<int>(at->x)) + ',' + std::to_string(static_cast<int>(at->y)) : std::string("-")) + " |" + b.way + " | " + std::to_string(b.n) + (b.id.empty() ? "" : " | " + b.id) + (b.other ? " | in a window" : "") + "\n";
+            }
+            if (s != m_ritualTold) { std::error_code ec; std::filesystem::create_directories(ritualReport.parent_path(), ec); std::ofstream(said.empty() && bare.empty() ? std::filesystem::path(ritualReport).replace_filename("ritual_report_none.txt") : ritualReport) << s; m_ritualTold = std::move(s); }
         }
         return out;
     }
     mutable std::atomic<ULONGLONG> m_ritualAsked{ 0 };
     ULONGLONG m_ritualNext = 0;
     Addr m_ritualTexts[2]{};   // the tribute, the rituals left
+    Addr m_ritualMaybe = 0; bool m_ritualBare = false; std::string m_ritualWay; float m_ritualX = 0, m_ritualY = 0;   // the number alone, with a mouse: seen once; taken; where it was
+    uint64_t m_ritualIn = 0; ULONGLONG m_ritualSince = 0; int m_ritualMaybeN = 0; bool m_ritualMany = false;   // in this area
+    std::unordered_map<Addr, int> m_ritualLow; std::unordered_set<Addr> m_ritualOwn;   // the lowest each number was; those that were life, mana or shield
     std::string m_ritualTold;
     // With a controller every window with items looks alike, the Ritual shop like the stash: which of the two stands in this
     // area tells; when both or neither do, whether one of the items lies in a tab of the stash.
