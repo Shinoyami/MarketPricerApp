@@ -614,7 +614,7 @@ private:
         const auto text = [&](Addr at) { std::string s = m.String(at + o["ui_text"], 256); return Plain(s.empty() ? m.String(at + o["ui_text_2"], 256) : s); };
         // The game's own number, the same with a mouse and a controller. Without it: with a mouse the number stands alone in a dial
         // at the bottom of the screen, without a word: "14,142"; with a controller it is the text looked for below.
-        // The rituals left: with a controller a text, too; otherwise the altars that are not over.
+        // The rituals left: the altars that are not over. The texts below are looked for only when one of the two is not there.
         int own = -1;
         const int open = m_altars.empty() || m_dropsArea != f.area ? -1 : static_cast<int>(std::count_if(m_altars.begin(), m_altars.end(), [](const auto& a) { return !a.second; }));
         if (m_ritualHere && m_dropsArea == f.area) {
@@ -622,12 +622,12 @@ private:
             if (const Addr at = players.empty() || !o["tribute"] ? 0 : m.Ptr(players[0] + o["tribute"])) own = m.Get<int>(at + o["tribute_value"], -1);
             if (own > 99999999) own = -1;
             if (f.controller != 1) if (const Addr dial = own >= 0 ? 0 : Follow(m, f.ui, "path_tribute")) own = OnlyNumber(text(dial));
-            if (f.controller != 1 && own >= 0) return { own, open };
+            if (own >= 0 && (open >= 0 || f.controller != 1)) return { own, open };
         }
         Ritual out;
         if (m_ritualTexts[0] && VisibleAll(m, m_ritualTexts[0])) out.tribute = TributeIn(text(m_ritualTexts[0]));
         if (m_ritualTexts[1] && VisibleAll(m, m_ritualTexts[1])) out.left = LeftIn(text(m_ritualTexts[1]));
-        if ((out.tribute >= 0 && out.left >= 0) || now < m_ritualNext) { if (own >= 0) out.tribute = own; if (out.left < 0) out.left = open; return out; }
+        if ((out.tribute >= 0 && out.left >= 0) || now < m_ritualNext) { if (own >= 0) out.tribute = own; if (open >= 0) out.left = open; return out; }
         m_ritualNext = now + 1500;
         out = {}; m_ritualTexts[0] = m_ritualTexts[1] = 0;
         struct Said { Addr at; std::string plain, way; };
@@ -677,7 +677,7 @@ private:
             if (s != m_ritualTold) { std::error_code ec; std::filesystem::create_directories(ritualReport.parent_path(), ec); std::ofstream(said.empty() && bare.empty() ? std::filesystem::path(ritualReport).replace_filename("ritual_report_none.txt") : ritualReport) << s; m_ritualTold = std::move(s); }
         }
         if (own >= 0) out.tribute = own;
-        if (out.left < 0) out.left = open;
+        if (open >= 0) out.left = open;
         return out;
     }
     mutable std::atomic<ULONGLONG> m_ritualAsked{ 0 };
