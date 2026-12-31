@@ -81,3 +81,6 @@ root_right 718
 # The windows without a place of their own: the way from the interface root, as child numbers (decimal).
 path_ritual 80 13
 path_shop 86 7 1 0 0
+path_tribute 11 1
+tribute 88C8
+tribute_value 18
