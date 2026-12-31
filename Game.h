@@ -605,12 +605,16 @@ private:
         std::vector<Step> queue{ { f.ui, {} } };
         std::unordered_set<Addr> been;
         std::vector<Said> said;
-        for (size_t i = 0; i < queue.size() && been.size() < 20000; ++i) {
+        size_t looked = 0, longest = 0;
+        for (size_t i = 0; i < queue.size() && looked < 20000; ++i) {
             const Step step = queue[i];
             if (!Sane(step.at) || !been.insert(step.at).second || !Ui(m, step.at).Visible()) continue;
+            ++looked;
             if (std::string s = text(step.at); s.size() < 120 && (s.find("tribute") != std::string::npos || s.find("ritual") != std::string::npos)) said.push_back({ step.at, std::move(s), step.way });
             int n = 0;
-            for (const Addr k : Children(m, step.at)) queue.push_back({ k, step.way + ' ' + std::to_string(n++) });
+            const auto kids = m.Vector<Addr>(step.at + o["ui_children"], 1000000);   // all of them: some lists of the game grow past what Children takes, with the mouse the one the display is in
+            longest = (std::max)(longest, kids.size());
+            for (const Addr k : kids) queue.push_back({ k, step.way + ' ' + std::to_string(n++) });
         }
         // The caption or the rituals left tell which display it is: the Favours window speaks of tribute, too.
         Places places;
@@ -625,13 +629,13 @@ private:
             const float away = std::hypot(there->x + there->w / 2 - here->x - here->w / 2, there->y + there->h / 2 - here->y - here->h / 2);
             if (away < best) { best = away; out.tribute = n; m_ritualTexts[0] = t.at; }
         }
-        if (!ritualReport.empty() && !said.empty()) {
-            std::string s = "tribute " + std::to_string(out.tribute) + ", left " + std::to_string(out.left) + ", controller " + std::to_string(f.controller) + "\n";
+        if (!ritualReport.empty() && (!said.empty() || m_ritualTold.empty())) {   // nothing at all: said once, until there is something
+            std::string s = "tribute " + std::to_string(out.tribute) + ", left " + std::to_string(out.left) + ", controller " + std::to_string(f.controller) + "\nlooked at " + std::to_string(looked) + ", longest list " + std::to_string(longest) + "\n";
             for (const Said& t : said) {
                 const auto at = Where(m, f, t.at, places);
                 s += (t.at == m_ritualTexts[0] || t.at == m_ritualTexts[1] ? "* " : "  ") + (at ? std::to_string(static_cast<int>(at->x)) + ',' + std::to_string(static_cast<int>(at->y)) : std::string("-")) + " |" + t.way + " | " + t.plain + "\n";
             }
-            if (s != m_ritualTold) { std::error_code ec; std::filesystem::create_directories(ritualReport.parent_path(), ec); std::ofstream(ritualReport) << s; m_ritualTold = std::move(s); }
+            if (s != m_ritualTold) { std::error_code ec; std::filesystem::create_directories(ritualReport.parent_path(), ec); std::ofstream(said.empty() ? std::filesystem::path(ritualReport).replace_filename("ritual_report_none.txt") : ritualReport) << s; m_ritualTold = std::move(s); }
         }
         return out;
     }
