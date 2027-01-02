@@ -831,6 +831,12 @@ static bool TakeOver(const fs::path& self, const wchar_t* kind) {
     return gone;
 }
 
+// A file seen as memory, as long as the program runs: only what is looked at is read, big fonts cost next to nothing.
+static std::pair<void*, int> MapFile(const fs::path& p) {
+    const HANDLE f = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr); if (f == INVALID_HANDLE_VALUE) return {}; LARGE_INTEGER n{}; void* at = nullptr;
+    if (GetFileSizeEx(f, &n) && n.QuadPart > 1000 && n.QuadPart < 200000000) if (const HANDLE m = CreateFileMappingW(f, nullptr, PAGE_READONLY, 0, 0, nullptr)) { at = MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0); CloseHandle(m); }
+    CloseHandle(f); return { at, at ? static_cast<int>(n.QuadPart) : 0 };
+}
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     int argc = 0; wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::wstring picture; ULONGLONG length = 0;
@@ -901,7 +907,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         ImFontConfig how; how.MergeMode = true; how.FontDataOwnedByAtlas = false; how.PixelSnapH = true; how.GlyphMinAdvanceX = 18; how.GlyphOffset.y = 1;
         io.Fonts->AddFontFromMemoryTTF(icons.data(), static_cast<int>(icons.size()), 15.0f, &how);
     }
-    if (const fs::path font = fs::path(windows) / "Fonts" / "seguisb.ttf"; fs::exists(font, ec)) Look::bold = io.Fonts->AddFontFromFileTTF(font.string().c_str(), 18.0f);
+    std::vector<std::pair<void*, int>> more; for (const wchar_t* f : { L"msyh.ttc", L"malgun.ttf", L"msjh.ttc", L"YuGothM.ttc", L"msgothic.ttc", L"LeelawUI.ttf" }) if (const auto m = MapFile(fs::path(windows) / "Fonts" / f); m.first) more.push_back(m);
+    const auto letters = [&] { for (const auto& m : more) { ImFontConfig c; c.MergeMode = true; c.FontDataOwnedByAtlas = false; io.Fonts->AddFontFromMemoryTTF(m.first, m.second, 18.0f, &c); } };   // Chinese, Korean, Japanese, Thai: whatever the fonts before do not have
+    letters();
+    if (const fs::path font = fs::path(windows) / "Fonts" / "seguisb.ttf"; fs::exists(font, ec)) { Look::bold = io.Fonts->AddFontFromFileTTF(font.string().c_str(), 18.0f); letters(); }
     Look::logo = Picture(static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, 0)), 32);
     ImGui_ImplWin32_Init(g_window); ImGui_ImplDX11_Init(g_device, g_context);
 
